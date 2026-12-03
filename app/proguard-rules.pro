@@ -1,0 +1,3 @@
+-keepattributes Signature,*Annotation*
+-dontwarn com.google.errorprone.annotations.**
+-keep class com.igor.biblia.data.** { *; }

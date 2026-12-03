@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "988082779300",
+    "project_id": "glassmark-ee5d4",
+    "storage_bucket": "glassmark-ee5d4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:988082779300:android:5740442117853486236231",
+        "android_client_info": {
+          "package_name": "com.igor.biblia"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "988082779300-cvj22mhbplahj2o0ldgielo5ta8ea75a.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.igor.biblia",
+            "certificate_hash": "ba7df1e9e0aff0076fa25d798c16c8a505cb1411"
+          }
+        },
+        {
+          "client_id": "988082779300-67g8htrmgllbgn73l44vic0u2bk7kbkm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB79OKs1IYXdnCPnkpVKFbQQn0X6xnGm5Q"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "988082779300-67g8htrmgllbgn73l44vic0u2bk7kbkm.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
