@@ -14,12 +14,15 @@ import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.text.style.LocaleSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.util.SizeF
 import android.widget.RemoteViews
 import com.igor.biblia.R
+import java.util.Locale
 import com.igor.biblia.data.Daily
+import com.igor.biblia.data.Hyphenator
 import com.igor.biblia.data.PlanStats
 import com.igor.biblia.data.TextFit
 import com.igor.biblia.data.Translations
@@ -47,16 +50,19 @@ abstract class LockProvider : AppWidgetProvider() {
 
     /** Título menor/mais claro + corpo; o AutoSize do TextView ajusta o conjunto. */
     protected fun twoLine(label: String, main: String): CharSequence {
-        val full = "$label\n$main"
+        val full = "$label\n${Hyphenator.pt(main)}"
         val sp = SpannableString(full)
         sp.setSpan(RelativeSizeSpan(0.75f), 0, label.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         sp.setSpan(ForegroundColorSpan(0xB3FFFFFF.toInt()), 0, label.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sp.setSpan(LocaleSpan(Locale.forLanguageTag("pt-BR")), 0, full.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         return sp
     }
 
 
     protected fun justify(rv: RemoteViews, id: Int = R.id.lock_text) {
-        rv.setInt(id, "setJustificationMode", 1 /* Layout.JUSTIFICATION_MODE_INTER_WORD */)
+        rv.setInt(id, "setJustificationMode", 1 /* INTER_WORD */)
+        rv.setInt(id, "setHyphenationFrequency", 2 /* FULL */)
+        rv.setInt(id, "setBreakStrategy", 1 /* HIGH_QUALITY */)
     }
 
     protected fun cellSize(options: Bundle?, fallbackW: Float, fallbackH: Float): Pair<Float, Float> {
@@ -108,7 +114,9 @@ class LockVerse2x1 : LockProvider() {
             rv.removeAllViews(R.id.lock_flipper)
             fit.pages.forEachIndexed { i, page ->
                 val pv = RemoteViews(context.packageName, R.layout.widget_lock_page)
-                pv.setTextViewText(R.id.lock_text, style(page, fit.suffixes[i]))
+                val suf = fit.suffixes[i]
+                val body = page.removeSuffix(suf)
+                pv.setTextViewText(R.id.lock_text, style(Hyphenator.pt(body) + suf, suf))
                 justify(pv)
                 rv.addView(R.id.lock_flipper, pv)
             }
@@ -118,12 +126,17 @@ class LockVerse2x1 : LockProvider() {
     }
 
     private fun style(full: String, suffix: String): CharSequence {
-        if (!full.endsWith(suffix) || suffix.isEmpty()) return full
+        if (!full.endsWith(suffix) || suffix.isEmpty()) {
+            val sp = SpannableString(full)
+            sp.setSpan(LocaleSpan(Locale.forLanguageTag("pt-BR")), 0, full.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            return sp
+        }
         val start = full.length - suffix.length
         val sp = SpannableString(full)
         sp.setSpan(RelativeSizeSpan(0.85f), start, full.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         sp.setSpan(StyleSpan(Typeface.NORMAL), start, full.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         sp.setSpan(ForegroundColorSpan(0x8AFFFFFF.toInt()), start, full.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sp.setSpan(LocaleSpan(Locale.forLanguageTag("pt-BR")), 0, full.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         return sp
     }
 }
