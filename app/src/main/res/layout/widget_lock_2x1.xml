@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Páginas do versículo (cada uma inteira) num ViewFlipper; com 1 página fica parado.
-     O One UI recorta bem mais à esquerda: 26dp no início, 12dp no fim, 8dp em cima/baixo. -->
+<!-- O TextView usa AutoSize (API 26+) para caber no tamanho real da pílula.
+     Páginas no ViewFlipper só se o versículo não couber nem com 7sp. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/lock_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:paddingStart="26dp"
+    android:paddingStart="12dp"
     android:paddingEnd="12dp"
     android:paddingTop="8dp"
     android:paddingBottom="8dp">
@@ -23,11 +23,16 @@
             android:layout_height="match_parent"
             android:gravity="start|center_vertical"
             android:textColor="#FFFFFFFF"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"
             android:breakStrategy="simple"
             android:hyphenationFrequency="none"
+            android:scrollHorizontally="false"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="7sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:autoSizeStepGranularity="0.5sp"
             android:text="O SENHOR é meu pastor, nada me faltará. — Sl 23:1" />
     </ViewFlipper>
 </FrameLayout>

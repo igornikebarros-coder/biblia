@@ -1,16 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/lock_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center_vertical"
-    android:paddingStart="26dp" android:paddingEnd="12dp" android:paddingTop="8dp" android:paddingBottom="8dp">
-    <TextView android:id="@+id/lock_label" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textColor="#B3FFFFFF" android:textSize="9sp" android:includeFontPadding="false"
-        android:maxLines="1" android:ellipsize="end" android:text="Oração · 2 em aberto" />
-    <TextView android:id="@+id/lock_main" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="2dp" android:textColor="#FFFFFFFF" android:textSize="12sp"
-        android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:maxLines="2" android:ellipsize="end"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
+    <TextView
+        android:id="@+id/lock_text"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="start|center_vertical"
+        android:textColor="#FFFFFFFF"
+        android:textSize="14sp"
+        android:fontFamily="sans-serif-medium"
+        android:includeFontPadding="false"
+        android:breakStrategy="simple"
+        android:hyphenationFrequency="none"
+        android:scrollHorizontally="false"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="7sp"
+        android:autoSizeMaxTextSize="14sp"
+        android:autoSizeStepGranularity="0.5sp"
         android:text="Pela saúde da família" />
-</LinearLayout>
+</FrameLayout>

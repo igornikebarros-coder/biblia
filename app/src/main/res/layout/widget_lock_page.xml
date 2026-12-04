@@ -5,8 +5,13 @@
     android:layout_height="match_parent"
     android:gravity="start|center_vertical"
     android:textColor="#FFFFFFFF"
-    android:textSize="13sp"
+    android:textSize="14sp"
     android:fontFamily="sans-serif-medium"
     android:includeFontPadding="false"
     android:breakStrategy="simple"
-    android:hyphenationFrequency="none" />
+    android:hyphenationFrequency="none"
+    android:scrollHorizontally="false"
+    android:autoSizeTextType="uniform"
+    android:autoSizeMinTextSize="7sp"
+    android:autoSizeMaxTextSize="14sp"
+    android:autoSizeStepGranularity="0.5sp" />
