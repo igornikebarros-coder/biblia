@@ -79,11 +79,11 @@ class LockVerse2x1 : LockProvider() {
         val v = Daily.forLock(context)
         val ref = v.shortLabel(isEnglish(context))
         ids.forEach { id ->
-            // O One UI recorta a pílula mais do que o tamanho informado: assumimos no máximo 150dp,
-            // descontamos o padding (14+14) e 8% de folga na quebra de linha.
-            val (w, h) = cellSize(manager.getAppWidgetOptions(id), 150f, 64f)
-            val textW = ((minOf(w, 150f) - 28f) * 0.92f).coerceAtLeast(72f)
-            val textH = (minOf(h, 70f) - 18f).coerceAtLeast(28f)
+            // O One UI recorta bem mais à esquerda do que o tamanho informado (~22dp de recorte).
+            // Padding assimétrico 26+12; a largura útil fica ~116dp numa célula de 154dp.
+            val (w, h) = cellSize(manager.getAppWidgetOptions(id), 154f, 68f)
+            val textW = (minOf(w, 154f) - 26f - 12f).coerceAtLeast(72f)
+            val textH = (minOf(h, 70f) - 8f - 8f).coerceAtLeast(28f)
             val fit = TextFit.fitFull(
                 v.text, ref, textW, textH,
                 startSp = 13f, minSp = 8.5f,

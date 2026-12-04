@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Páginas do versículo (cada uma inteira) num ViewFlipper; com 1 página fica parado.
-     Folga de 14dp nas laterais: a pílula do One UI recorta mais do que informa. -->
+     O One UI recorta bem mais à esquerda: 26dp no início, 12dp no fim, 8dp em cima/baixo. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/lock_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:paddingStart="14dp"
-    android:paddingEnd="14dp"
+    android:paddingStart="26dp"
+    android:paddingEnd="12dp"
     android:paddingTop="8dp"
-    android:paddingBottom="10dp">
+    android:paddingBottom="8dp">
     <ViewFlipper
         android:id="@+id/lock_flipper"
         android:layout_width="match_parent"

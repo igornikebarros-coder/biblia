@@ -5,7 +5,10 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:gravity="center"
-    android:padding="6dp">
+    android:paddingStart="12dp"
+    android:paddingEnd="10dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp">
     <!-- Cruz em texto para o One UI poder recolorir no estilo monocromático. -->
     <TextView
         android:id="@+id/lock_icon"

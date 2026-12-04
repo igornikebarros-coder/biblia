@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:gravity="center_vertical"
-    android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="8dp" android:paddingBottom="10dp">
+    android:paddingStart="26dp" android:paddingEnd="12dp" android:paddingTop="8dp" android:paddingBottom="8dp">
     <TextView android:id="@+id/lock_label" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:textColor="#B3FFFFFF" android:textSize="9sp" android:includeFontPadding="false"
         android:maxLines="1" android:ellipsize="end" android:text="Plano de hoje · Dia 1" />
