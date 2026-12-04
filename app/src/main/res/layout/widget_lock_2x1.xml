@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Uma só TextView, centrada, com folga nas bordas: o One UI recorta a pílula por dentro. -->
+<!-- Pílula do One UI recorta as bordas (mais do que o tamanho informado).
+     Folga horizontal grande, texto alinhado ao início, altura preenchida com padding. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/lock_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:paddingStart="8dp"
-    android:paddingEnd="8dp"
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp"
     android:paddingTop="8dp"
-    android:paddingBottom="10dp">
+    android:paddingBottom="10dp"
+    android:clipToPadding="true">
     <TextView
         android:id="@+id/lock_text"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_vertical"
+        android:layout_height="match_parent"
         android:gravity="start|center_vertical"
         android:textColor="#FFFFFFFF"
         android:textSize="13sp"

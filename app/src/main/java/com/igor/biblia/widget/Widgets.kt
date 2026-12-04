@@ -113,18 +113,20 @@ open class LockVerseProvider(private val wide: Boolean) : AppWidgetProvider() {
         ids.forEach { id ->
             val rv = RemoteViews(context.packageName, if (wide) R.layout.widget_lock_2x1 else R.layout.widget_lock_1x1)
             if (wide) {
-                // 154x68 é o tamanho típico da pílula; o One UI ainda aplica margem interna,
-                // por isso reservamos folga (8+10 dp de padding no layout) e encaixamos
-                // versículo + referência na mesma TextView, centrada verticalmente.
-                val (w, h) = cellSize(manager.getAppWidgetOptions(id), 154f, 68f)
-                val textW = (w - 16f).coerceAtLeast(80f)
-                val textH = (h - 18f).coerceAtLeast(28f)
+                // O One UI recorta/inseta a pílula mais do que o tamanho informado.
+                // Assumimos no máximo 150dp de largura, descontamos o padding (14+14)
+                // e ainda 15% de folga na quebra de linha. Texto alinhado ao início.
+                val (w, h) = cellSize(manager.getAppWidgetOptions(id), 150f, 64f)
+                val assumedW = minOf(w, 150f)
+                val assumedH = minOf(h, 70f)
+                val textW = ((assumedW - 28f) * 0.85f).coerceAtLeast(72f)
+                val textH = (assumedH - 18f).coerceAtLeast(28f)
                 val suffix = " — $ref"
                 val fit = TextFit.layoutWithSuffix(
                     v.text, suffix, textW, textH,
                     startSp = 13f, minSp = 11f,
                     fontScale = context.resources.configuration.fontScale,
-                    lineMult = 1.1f, charWidth = 0.47f, maxLinesCap = 3,
+                    lineMult = 1.1f, charWidth = 0.52f, maxLinesCap = 3,
                 )
                 rv.setTextViewText(R.id.lock_text, styleLockText(fit.text, suffix, fit.sizeSp))
                 rv.setTextViewTextSize(R.id.lock_text, TypedValue.COMPLEX_UNIT_SP, fit.sizeSp)
