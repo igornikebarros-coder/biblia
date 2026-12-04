@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
     /** Versículo pedido por notificação/widget: (livro, capítulo, versículo). */
     private val pendingOpen = MutableStateFlow<Triple<Int, Int, Int>?>(null)
+    private val pendingRoute = MutableStateFlow<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,16 +63,19 @@ class MainActivity : ComponentActivity() {
                     navigationBarStyle = if (dark) SystemBarStyle.dark(t) else SystemBarStyle.light(t, t)
                 )
             }
-            BibliaTheme(mode, accent) { App(vm, pendingOpen) }
+            BibliaTheme(mode, accent) { App(vm, pendingOpen, pendingRoute) }
         }
     }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
 
     private fun handle(i: Intent?) {
-        if (i?.action == "com.igor.biblia.ABRIR_VERSICULO") {
-            val b = i.getIntExtra("book", 0); val c = i.getIntExtra("chapter", 0)
-            if (b in 1..66 && c > 0) pendingOpen.value = Triple(b, c, i.getIntExtra("verse", 0))
+        when (i?.action) {
+            "com.igor.biblia.ABRIR_VERSICULO" -> {
+                val b = i.getIntExtra("book", 0); val c = i.getIntExtra("chapter", 0)
+                if (b in 1..66 && c > 0) pendingOpen.value = Triple(b, c, i.getIntExtra("verse", 0))
+            }
+            "com.igor.biblia.ABRIR_PLANOS" -> pendingRoute.value = "planos"
         }
     }
 }
@@ -81,13 +85,15 @@ fun NavHostController.openReader(book: Int, chapter: Int, verse: Int = 0) = navi
 private val springOffset = spring<IntOffset>(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)
 
 @Composable
-fun App(vm: AppViewModel, pendingOpen: MutableStateFlow<Triple<Int, Int, Int>?>) {
+fun App(vm: AppViewModel, pendingOpen: MutableStateFlow<Triple<Int, Int, Int>?>, pendingRoute: MutableStateFlow<String?> = MutableStateFlow(null)) {
     val nav = rememberNavController()
     val ctx = LocalContext.current
     val msg by vm.message.collectAsState()
     LaunchedEffect(msg) { msg?.let { Toast.makeText(ctx, it, Toast.LENGTH_LONG).show(); vm.message.value = null } }
     val open by pendingOpen.collectAsState()
     LaunchedEffect(open) { open?.let { (b, c, v) -> nav.openReader(b, c, v); pendingOpen.value = null } }
+    val route by pendingRoute.collectAsState()
+    LaunchedEffect(route) { route?.let { nav.navigate(it); pendingRoute.value = null } }
 
     NavHost(nav, startDestination = "home",
         enterTransition = { slideInHorizontally(springOffset) { it / 4 } + fadeIn(tween(220)) },
@@ -114,6 +120,21 @@ fun App(vm: AppViewModel, pendingOpen: MutableStateFlow<Triple<Int, Int, Int>?>)
         composable("anotacoes") { AnnotationsScreen(vm, nav) }
         composable("ajustes") { SettingsScreen(vm, nav) }
         composable("sobre") { AboutScreen(nav) }
+        composable("planos") { PlansScreen(vm, nav) }
+        composable("plano/{id}", listOf(navArgument("id") { type = NavType.StringType })) {
+            PlanDetailScreen(vm, nav, it.arguments!!.getString("id")!!)
+        }
+        composable("quiz") { QuizScreen(vm, nav) }
+        composable("mapas") { MapsScreen(vm, nav) }
+        composable("oracoes") { PrayerScreen(vm, nav) }
+        composable("comparar/{id}", listOf(navArgument("id") { type = NavType.IntType })) {
+            CompareScreen(vm, nav, it.arguments!!.getInt("id"))
+        }
+        composable("imagem/{id}", listOf(navArgument("id") { type = NavType.IntType })) {
+            VerseImageScreen(vm, nav, it.arguments!!.getInt("id"))
+        }
+        composable("dicionario") { DictionaryScreen(vm, nav) }
+        composable("devocional") { DevotionalScreen(vm, nav) }
     }
 }
 

@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -57,6 +59,8 @@ fun BooksScreen(vm: AppViewModel, nav: NavHostController) {
     var testament by rememberSaveable { mutableIntStateOf(0) }
     val lastBook by vm.lastBook.collectAsState()
     val lastChapter by vm.lastChapter.collectAsState()
+    val tr by vm.translation.collectAsState()
+    val en = tr.english
     Scaffold(topBar = { TopAppBar(title = { Text("Bíblia Sagrada", fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold) }) }) { pad ->
         LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp)) {
             item {
@@ -70,7 +74,7 @@ fun BooksScreen(vm: AppViewModel, nav: NavHostController) {
                     Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(if (b != null) "Continuar lendo" else "Comece a ler", style = MaterialTheme.typography.labelLarge)
-                            Text(if (b != null) "${b.name} $lastChapter" else "Gênesis 1", style = MaterialTheme.typography.headlineSmall,
+                            Text(if (b != null) "${b.title(en)} $lastChapter" else if (en) "Genesis 1" else "Gênesis 1", style = MaterialTheme.typography.headlineSmall,
                                 fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold)
                         }
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
@@ -78,7 +82,6 @@ fun BooksScreen(vm: AppViewModel, nav: NavHostController) {
                 }
                 Spacer(Modifier.height(10.dp))
                 val ctx = LocalContext.current
-                val tr by vm.translation.collectAsState()
                 var daily by remember { mutableStateOf<com.igor.biblia.data.DailyVerse?>(null) }
                 LaunchedEffect(tr.id) { daily = withContext(Dispatchers.IO) { com.igor.biblia.data.Daily.today(ctx) } }
                 AnimatedVisibility(daily != null, enter = fadeIn() + expandVertically(spring(dampingRatio = 0.8f))) {
@@ -89,7 +92,7 @@ fun BooksScreen(vm: AppViewModel, nav: NavHostController) {
                             Text("✝  Versículo do dia", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.height(6.dp))
                             Text("“${d.text}”", style = MaterialTheme.typography.bodyLarge, fontFamily = FontFamily.Serif)
-                            Text(d.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                            Text(d.label(en), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
                         }
                     }
                 }
@@ -103,11 +106,11 @@ fun BooksScreen(vm: AppViewModel, nav: NavHostController) {
             }
             items(Books.all.filter { it.oldTestament == (testament == 0) }, key = { it.id }) { b ->
                 ListItem(
-                    headlineContent = { Text(b.name, fontWeight = FontWeight.Medium) },
+                    headlineContent = { Text(b.title(en), fontWeight = FontWeight.Medium) },
                     supportingContent = { Text(vm.study.intro(b.id)?.theme ?: "", maxLines = 1, style = MaterialTheme.typography.bodySmall) },
                     leadingContent = {
                         Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
-                            Text(b.abbr, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                            Text(b.short(en), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
                         }
                     },
                     trailingContent = { Text("${b.chapters} cap.", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) },
@@ -123,8 +126,10 @@ fun BooksScreen(vm: AppViewModel, nav: NavHostController) {
 @Composable
 fun ChaptersScreen(vm: AppViewModel, nav: NavHostController, bookId: Int) {
     val b = Books.byId(bookId)
+    val en by vm.translation.collectAsState()
+    val english = en.english
     Scaffold(topBar = {
-        TopAppBar(title = { Text(b.name) }, navigationIcon = { IconButton({ nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") } },
+        TopAppBar(title = { Text(b.title(english)) }, navigationIcon = { IconButton({ nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") } },
             actions = { TextButton({ nav.navigate("livro/$bookId") }) { Icon(Icons.Outlined.Info, null); Spacer(Modifier.width(4.dp)); Text("Introdução") } })
     }) { pad ->
         LazyVerticalGrid(GridCells.Adaptive(64.dp), Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(16.dp),
@@ -142,7 +147,7 @@ fun ChaptersScreen(vm: AppViewModel, nav: NavHostController, bookId: Int) {
 
 private val allChapters: List<Pair<Int, Int>> by lazy { Books.all.flatMap { b -> (1..b.chapters).map { b.id to it } } }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun ReaderScreen(vm: AppViewModel, nav: NavHostController, startBook: Int, startChapter: Int, focusVerse: Int) {
     val ctx = LocalContext.current
@@ -166,17 +171,21 @@ fun ReaderScreen(vm: AppViewModel, nav: NavHostController, startBook: Int, start
     var noteFor by remember { mutableStateOf<Int?>(null) }
     var fontMenu by remember { mutableStateOf(false) }
     var trMenu by remember { mutableStateOf(false) }
+    var dictVerse by remember { mutableStateOf<Verse?>(null) }
+    val ttsRunning by vm.ttsRunning.collectAsState()
+    val speakingId by vm.ttsVerseId.collectAsState()
+    val sleepLeft by vm.sleepLeft.collectAsState()
     fun go(delta: Int) = scope.launch { pager.animateScrollToPage((pager.currentPage + delta).coerceIn(0, allChapters.size - 1), animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) }
     val selText = {
         val vs = vm.bible.verses(selected.sorted())
-        vs.joinToString(" ") { "${it.verse} ${it.text}" } + "\n— ${b.name} $chapter:" + vs.joinToString(",") { "${it.verse}" } + " (${tr.name})"
+        vs.joinToString(" ") { "${it.verse} ${it.text}" } + "\n— ${b.title(tr.english)} $chapter:" + vs.joinToString(",") { "${it.verse}" } + " (${tr.name})"
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    AnimatedContent("${b.name} $chapter", transitionSpec = { (fadeIn(tween(180)) + slideInVertically { it / 3 }) togetherWith fadeOut(tween(120)) }, label = "title") { t ->
+                    AnimatedContent("${b.title(tr.english)} $chapter", transitionSpec = { (fadeIn(tween(180)) + slideInVertically { it / 3 }) togetherWith fadeOut(tween(120)) }, label = "title") { t ->
                         Text(t, fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.clickable { nav.navigate("capitulos/$bookId") })
                     }
                 },
@@ -230,17 +239,28 @@ fun ReaderScreen(vm: AppViewModel, nav: NavHostController, startBook: Int, start
                                 Action(Icons.Outlined.ContentCopy, "Copiar") { copyText(ctx, selText()); selected = emptySet() }
                                 Action(Icons.Outlined.Share, "Enviar") { shareText(ctx, selText()) }
                                 Action(Icons.Outlined.AutoAwesome, "Explicar") { showExplainVerses = selected.toList() }
+                                if (selected.size == 1) {
+                                    Action(Icons.Outlined.Compare, "Comparar") { nav.navigate("comparar/${selected.first()}") }
+                                    Action(Icons.Outlined.Image, "Imagem") { nav.navigate("imagem/${selected.first()}") }
+                                }
                             }
                         }
                     }
+                } else if (ttsRunning || sleepLeft > 0) {
+                    ReaderAudioBar(vm, bookId, chapter, selected.firstOrNull()?.let { Books.verseOf(it) } ?: 1)
                 } else {
-                    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        FilledTonalIconButton({ go(-1) }, enabled = pager.currentPage > 0) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Capítulo anterior") }
-                        Spacer(Modifier.weight(1f))
-                        AssistChip(onClick = { showExplainChapter = true }, label = { Text("Entender o capítulo") },
-                            leadingIcon = { Icon(Icons.Outlined.Lightbulb, null, Modifier.size(18.dp)) })
-                        Spacer(Modifier.weight(1f))
-                        FilledTonalIconButton({ go(1) }, enabled = pager.currentPage < allChapters.size - 1) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Próximo capítulo") }
+                    Column {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                            FilledTonalIconButton({ go(-1) }, enabled = pager.currentPage > 0) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Capítulo anterior") }
+                            Spacer(Modifier.weight(1f))
+                            AssistChip(onClick = { showExplainChapter = true }, label = { Text("Entender o capítulo") },
+                                leadingIcon = { Icon(Icons.Outlined.Lightbulb, null, Modifier.size(18.dp)) })
+                            Spacer(Modifier.width(8.dp))
+                            FilledTonalIconButton({ vm.playChapter(bookId, chapter) }) { Icon(Icons.Outlined.VolumeUp, "Ouvir capítulo") }
+                            Spacer(Modifier.weight(1f))
+                            FilledTonalIconButton({ go(1) }, enabled = pager.currentPage < allChapters.size - 1) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Próximo capítulo") }
+                        }
+                        Spacer(Modifier.navigationBarsPadding())
                     }
                 }
             }
@@ -248,16 +268,17 @@ fun ReaderScreen(vm: AppViewModel, nav: NavHostController, startBook: Int, start
     ) { pad ->
         HorizontalPager(pager, Modifier.padding(pad).fillMaxSize(), beyondViewportPageCount = 1, key = { it }) { page ->
             val (pb, pc) = allChapters[page]
-            ChapterPage(vm, pb, pc, if (page == startIndex) focusVerse else 0, ann, selected,
+            ChapterPage(vm, pb, pc, if (page == startIndex) focusVerse else 0, ann, selected, speakingId,
                 onToggle = { id -> selected = if (id in selected) selected - id else selected + id },
-                onNote = { noteFor = it })
+                onNote = { noteFor = it },
+                onLong = { dictVerse = it })
         }
     }
 
     if (showExplainChapter) {
         ModalBottomSheet(onDismissRequest = { showExplainChapter = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp).animateContentSize()) {
-                Text("Entender ${b.name} $chapter", style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold)
+                Text("Entender ${b.title(tr.english)} $chapter", style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold)
                 vm.study.intro(bookId)?.let { i ->
                     SectionTitle("Sobre o livro")
                     Text(i.theme, fontWeight = FontWeight.Medium)
@@ -272,26 +293,28 @@ fun ReaderScreen(vm: AppViewModel, nav: NavHostController, startBook: Int, start
         ModalBottomSheet(onDismissRequest = { showExplainVerses = null }) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp).animateContentSize()) {
                 val f = ids.min()
-                val label = "${Books.byId(Books.bookOf(f)).name} ${Books.chapterOf(f)}:" + ids.sorted().joinToString(",") { "${Books.verseOf(it)}" }
+                val label = "${Books.byId(Books.bookOf(f)).title(tr.english)} ${Books.chapterOf(f)}:" + ids.sorted().joinToString(",") { "${Books.verseOf(it)}" }
                 Text(label, style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
                 AiBlock(key = ids.sorted().joinToString(), load = { vm.explainVerses(ids) }, regenerable = false)
             }
         }
     }
+    dictVerse?.let { v -> WordSheet(vm, v, onDismiss = { dictVerse = null }) }
     noteFor?.let { id ->
         var text by remember(id) { mutableStateOf(vm.ann(id).note) }
         AlertDialog(onDismissRequest = { noteFor = null },
-            title = { Text("Nota — ${Books.label(id)}") },
+            title = { Text("Nota — ${Books.label(id, tr.english)}") },
             text = { OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().heightIn(min = 120.dp), placeholder = { Text("Escreva sua reflexão…") }) },
             confirmButton = { TextButton({ vm.setNote(id, text); noteFor = null; selected = emptySet() }) { Text("Salvar") } },
             dismissButton = { TextButton({ if (vm.ann(id).note.isNotEmpty()) vm.setNote(id, ""); noteFor = null }) { Text(if (vm.ann(id).note.isNotEmpty()) "Apagar" else "Cancelar") } })
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ChapterPage(vm: AppViewModel, bookId: Int, chapter: Int, focusVerse: Int, ann: Map<Int, com.igor.biblia.data.VerseMark>, selected: Set<Int>,
-                        onToggle: (Int) -> Unit, onNote: (Int) -> Unit) {
+                        speakingId: Int?, onToggle: (Int) -> Unit, onNote: (Int) -> Unit, onLong: (Verse) -> Unit) {
     val tr by vm.translation.collectAsState()
     val font by vm.fontSize.collectAsState()
     val family by vm.readingFont.collectAsState()
@@ -304,21 +327,33 @@ private fun ChapterPage(vm: AppViewModel, bookId: Int, chapter: Int, focusVerse:
         val vs = verses
         if (focusVerse > 0 && vs != null && vs.isNotEmpty()) listState.scrollToItem(vs.indexOfFirst { it.verse == focusVerse }.coerceAtLeast(0) + 1)
     }
+    LaunchedEffect(speakingId, verses) {
+        val id = speakingId ?: return@LaunchedEffect
+        val vs = verses ?: return@LaunchedEffect
+        val i = vs.indexOfFirst { it.id == id }
+        if (i >= 0) listState.animateScrollToItem(i + 1)
+    }
     val vs = verses
     if (vs == null) { Box(Modifier.fillMaxSize()) ; return }
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(20.dp, 8.dp, 20.dp, 32.dp)) {
         item {
-            Text("${Books.byId(bookId).name} · Capítulo $chapter", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+            Text("${Books.byId(bookId).title(tr.english)} · Capítulo $chapter", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(bottom = 8.dp))
         }
         items(vs, key = { it.id }) { v ->
             val a = ann[v.id]
             val isSel = v.id in selected
-            val target = when { isSel -> MaterialTheme.colorScheme.primary.copy(alpha = 0.16f); a != null && a.color > 0 -> highlight(a.color, dark); else -> MaterialTheme.colorScheme.background.copy(alpha = 0f) }
+            val isTalk = v.id == speakingId
+            val target = when {
+                isTalk -> MaterialTheme.colorScheme.tertiaryContainer
+                isSel -> MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                a != null && a.color > 0 -> highlight(a.color, dark)
+                else -> MaterialTheme.colorScheme.background.copy(alpha = 0f)
+            }
             val bg by animateColorAsState(target, tween(260), label = "verseBg")
             val underline by animateFloatAsState(if (isSel) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "sel")
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(bg)
-                .clickable { onToggle(v.id) }.padding(horizontal = 6.dp, vertical = 4.dp)) {
+                .combinedClickable(onClick = { onToggle(v.id) }, onLongClick = { onLong(v) }).padding(horizontal = 6.dp, vertical = 4.dp)) {
                 Text(buildAnnotatedString {
                     withStyle(SpanStyle(fontSize = 0.62.em, baselineShift = BaselineShift.Superscript, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)) { append("${v.verse} ") }
                     append(v.text)

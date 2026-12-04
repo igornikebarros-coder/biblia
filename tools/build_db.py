@@ -3,6 +3,7 @@
   a1911  : Almeida 1911 (CrossWire PorAlmeida1911, domínio público)     -> biblia_a1911.db
   bpm    : Bíblia Portuguesa Mundial (eBible.org porbrbsl, dom. público) -> biblia_bpm.db
   nbv    : Biblica Open Nova Bíblia Viva (eBible.org poronbv, CC BY-SA 4.0) -> biblia_nbv.db
+  kjv    : King James Version 1769 (eBible.org eng-kjv2006, domínio público) -> biblia_kjv.db
 Uso: python3 tools/build_db.py  (precisa de /tmp/bl, /tmp/tr com os arquivos baixados; a1911 usa pysword)"""
 import sqlite3, unicodedata, re, os, sys
 ASSETS = os.path.join(os.path.dirname(__file__), '..', 'app', 'src', 'main', 'assets')
@@ -14,7 +15,7 @@ def vpl(path):
     for line in open(path, encoding='utf-8'):
         m = re.match(r'^(\S+) (\d+):(\d+) (.*)$', line.rstrip('\n'))
         if m and m[1] in CODES and m[4].strip():
-            yield CODES.index(m[1]) + 1, int(m[2]), int(m[3]), m[4]
+            yield CODES.index(m[1]) + 1, int(m[2]), int(m[3]), m[4].replace("¶", "").strip()
 def sword():
     from pysword.modules import SwordModules
     ms = SwordModules('/tmp/tr/a1911.zip'); ms.parse_modules()
@@ -40,8 +41,9 @@ def build(out, rows):
     db.execute("CREATE INDEX idx_bc ON verses(book, chapter)")
     db.commit(); db.execute("VACUUM"); db.close()
     print(out, len(data), 'versículos', os.path.getsize(out) // 1024, 'KB')
-which = sys.argv[1:] or ['livre', 'a1911', 'bpm', 'nbv']
+which = sys.argv[1:] or ['livre', 'a1911', 'bpm', 'nbv', 'kjv']
 if 'livre' in which: build('biblia.db', vpl('/tmp/bl/porbr2018_vpl.txt'))
 if 'a1911' in which: build('biblia_a1911.db', sword())
 if 'bpm' in which: build('biblia_bpm.db', vpl('/tmp/tr/porbrbsl/porbrbsl_vpl.txt'))
 if 'nbv' in which: build('biblia_nbv.db', vpl('/tmp/tr/poronbv/poronbv_vpl.txt'))
+if 'kjv' in which: build('biblia_kjv.db', vpl('/tmp/kjv/eng-kjv2006_vpl.txt'))

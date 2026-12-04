@@ -51,6 +51,7 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(vm: AppViewModel, nav: NavHostController) {
+    val en = vm.translation.collectAsState().value.english
     var q by rememberSaveable { mutableStateOf("") }
     var testament by rememberSaveable { mutableIntStateOf(0) }
     var results by remember { mutableStateOf<List<Verse>?>(null) }
@@ -83,7 +84,7 @@ fun SearchScreen(vm: AppViewModel, nav: NavHostController) {
                             Surface(onClick = { nav.openReader(v.book, v.chapter, v.verse) }, shape = RoundedCornerShape(14.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
                                 Column(Modifier.padding(14.dp)) {
-                                    Text("${Books.byId(v.book).name} ${v.chapter}:${v.verse}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                    Text("${Books.byId(v.book).title(en)} ${v.chapter}:${v.verse}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                                     Text(highlightWords(v.text, words, MaterialTheme.colorScheme.primary), style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Serif)
                                 }
                             }
@@ -177,7 +178,7 @@ fun MoreScreen(vm: AppViewModel, nav: NavHostController) {
                 Column(Modifier.padding(16.dp)) {
                     if (user == null) {
                         Text("Conta", style = MaterialTheme.typography.titleMedium)
-                        Text("Entre com o Google para salvar favoritos, destaques e notas na nuvem e usar em outros aparelhos. A leitura funciona sem login.",
+                        Text("Entre com o Google para salvar favoritos, destaques, notas e pedidos de oração na nuvem e usar em outros aparelhos. A leitura funciona sem login.",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(12.dp))
                         Button({ vm.signInWithGoogle(activity) }, Modifier.fillMaxWidth()) { Text("G", fontWeight = FontWeight.Bold); Spacer(Modifier.width(10.dp)); Text("Entrar com Google") }
@@ -201,6 +202,13 @@ fun MoreScreen(vm: AppViewModel, nav: NavHostController) {
                     }
                 }
             }
+            SectionTitle("Leitura e oração")
+            ListItem(headlineContent = { Text("Planos de leitura") }, supportingContent = { Text("Bíblia em 1 ano, NT em 90 dias, Salmos e Provérbios") },
+                leadingContent = { Icon(Icons.Outlined.AutoStories, null) }, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { nav.navigate("planos") })
+            ListItem(headlineContent = { Text("Diário de oração") }, supportingContent = { Text("Pedidos, respostas e sincronização na conta") },
+                leadingContent = { Icon(Icons.Outlined.VolunteerActivism, null) }, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { nav.navigate("oracoes") })
+            ListItem(headlineContent = { Text("Devocional do dia") }, supportingContent = { Text("Reflexão e oração sobre o versículo de hoje") },
+                leadingContent = { Icon(Icons.Outlined.AutoAwesome, null) }, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { nav.navigate("devocional") })
             SectionTitle("Minhas anotações")
             val favs = ann.values.count { it.fav }; val notes = ann.values.count { it.note.isNotBlank() }; val hls = ann.values.count { it.color > 0 }
             ListItem(headlineContent = { Text("Favoritos, destaques e notas") }, supportingContent = { Text("$favs favoritos · $hls destaques · $notes notas") },
@@ -218,6 +226,7 @@ fun MoreScreen(vm: AppViewModel, nav: NavHostController) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnnotationsScreen(vm: AppViewModel, nav: NavHostController) {
+    val en = vm.translation.collectAsState().value.english
     val ann by vm.annotations.collectAsState()
     var filter by rememberSaveable { mutableIntStateOf(0) }
     val ids = ann.values.filter { when (filter) { 1 -> it.fav; 2 -> it.color > 0; 3 -> it.note.isNotBlank(); else -> true } }.map { it.verseId }.sorted()
@@ -238,7 +247,7 @@ fun AnnotationsScreen(vm: AppViewModel, nav: NavHostController) {
                         color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(Books.label(id), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                                Text(Books.label(id, en), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
                                 if (a.color > 0) Box(Modifier.size(14.dp).clip(CircleShape).background(HighlightColors[a.color - 1]))
                                 if (a.fav) Icon(Icons.Filled.Bookmark, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                             }

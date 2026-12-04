@@ -21,8 +21,10 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 
 data class DailyVerse(val ref: Ref, val text: String) {
-    val label get() = ref.label
-    val shortLabel get() = Books.byId(ref.book).abbr + " ${ref.chapter}:${ref.from}" + if (ref.to != ref.from) "-${ref.to}" else ""
+    fun label(en: Boolean = false) = ref.label(en)
+    fun shortLabel(en: Boolean = false) = ref.shortLabel(en)
+    val label get() = label(false)
+    val shortLabel get() = shortLabel(false)
 }
 
 object Daily {
@@ -69,7 +71,7 @@ object Daily {
     fun schedule(ctx: Context) {
         val p = prefs(ctx)
         val wm = WorkManager.getInstance(ctx)
-        if (!p.getBoolean("daily", false)) { wm.cancelUniqueWork(WORK); return }
+        if (!p.getBoolean("daily", false) && !p.getBoolean("planReminder", false)) { wm.cancelUniqueWork(WORK); return }
         val time = LocalTime.of(p.getInt("dailyHour", 8), p.getInt("dailyMinute", 0))
         val now = LocalDateTime.now()
         var next = now.toLocalDate().atTime(time)
@@ -99,9 +101,10 @@ object Daily {
             description = "Um versículo bíblico por dia"
         })
         val v = today(ctx)
+        val en = Translations.byId(prefs(ctx).getString("translation", "livre") ?: "livre").english
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_cross)
-            .setContentTitle("Versículo do dia · ${v.label}")
+            .setContentTitle("Versículo do dia · ${v.label(en)}")
             .setContentText(v.text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(v.text))
             .setContentIntent(openIntent(ctx, v.ref, 100))
@@ -110,11 +113,45 @@ object Daily {
             .build()
         try { NotificationManagerCompat.from(ctx).notify(1, n) } catch (_: SecurityException) {}
     }
+
+    fun notifyPlans(ctx: Context) {
+        if (!canNotify(ctx) || !prefs(ctx).getBoolean("planReminder", false)) return
+        val db = UserDb(ctx)
+        val bits = ArrayList<String>()
+        for (p in Catalog.plans(ctx)) {
+            val start = db.planStart(p.id) ?: continue
+            val day = (java.time.LocalDate.now().toEpochDay() - start + 1).toInt().coerceIn(1, p.days)
+            if (day !in db.planDone(p.id)) bits += "${p.name}: dia $day"
+        }
+        if (bits.isEmpty()) return
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Versículo do dia", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = "Um versículo bíblico por dia"
+        })
+        val i = Intent(ctx, com.igor.biblia.MainActivity::class.java).apply {
+            action = "com.igor.biblia.ABRIR_PLANOS"
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pi = PendingIntent.getActivity(ctx, 200, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val text = bits.joinToString(" · ")
+        val n = NotificationCompat.Builder(ctx, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_cross)
+            .setContentTitle("Plano de leitura")
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .setColor(0xFF1E4FA8.toInt())
+            .build()
+        try { NotificationManagerCompat.from(ctx).notify(2, n) } catch (_: SecurityException) {}
+    }
 }
 
 class DailyWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
-        Daily.notify(applicationContext)
+        val p = Daily.prefs(applicationContext)
+        if (p.getBoolean("daily", false)) Daily.notify(applicationContext)
+        Daily.notifyPlans(applicationContext)
         runCatching { Widgets.updateAll(applicationContext) }
         Daily.schedule(applicationContext)
         return Result.success()

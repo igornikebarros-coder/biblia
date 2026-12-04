@@ -61,11 +61,12 @@ fun SettingsScreen(vm: AppViewModel, nav: NavHostController) {
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 32.dp)) {
             // ---------- Aparência ----------
             SectionTitle("Tema")
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                ThemeMode.entries.forEachIndexed { i, t ->
-                    SegmentedButton(theme == t, { vm.setTheme(t) }, SegmentedButtonDefaults.itemShape(i, ThemeMode.entries.size)) { Text(t.label, maxLines = 1) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ThemeMode.entries.forEach { t ->
+                    FilterChip(theme == t, { vm.setTheme(t) }, label = { Text(t.label) })
                 }
             }
+            Text("Sépia é o modo noturno de leitura: fundo creme e letras em tom de papel.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
             SectionTitle("Cor de destaque")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Accent.entries.forEach { a ->

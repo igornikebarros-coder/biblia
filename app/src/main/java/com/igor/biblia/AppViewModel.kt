@@ -22,9 +22,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-enum class ThemeMode(val label: String) { SISTEMA("Sistema"), CLARO("Claro"), ESCURO("Escuro"), AMOLED("AMOLED") }
+enum class ThemeMode(val label: String) { SISTEMA("Sistema"), CLARO("Claro"), SEPIA("Sépia"), ESCURO("Escuro"), AMOLED("AMOLED") }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     val study = StudyContent(app)
@@ -56,12 +58,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val chat = MutableStateFlow<List<ChatMsg>>(emptyList())
     val chatBusy = MutableStateFlow(false)
 
+    val prayers = MutableStateFlow<List<Prayer>>(emptyList())
+    val ttsRunning = MutableStateFlow(false)
+    val ttsVerseId = MutableStateFlow<Int?>(null)
+    val ttsSpeed = MutableStateFlow(prefs.getFloat("ttsSpeed", 1f))
+    val sleepLeft = MutableStateFlow(0)
+    val planReminder = MutableStateFlow(prefs.getBoolean("planReminder", false))
+    private var sleepJob: Job? = null
+    private val tts = TtsPlayer(app).also { p ->
+        p.speed = ttsSpeed.value
+        p.onRunning = { ttsRunning.value = it }
+        p.onVerse = { ttsVerseId.value = it }
+    }
+    val catalog = Catalog
+
     init {
-        viewModelScope.launch(Dispatchers.IO) { reloadAnn() }
+        viewModelScope.launch(Dispatchers.IO) { reloadAnn(); prayers.value = userDb.prayers() }
         Daily.schedule(app)
         auth.addAuthStateListener { a ->
             user.value = a.currentUser
-            if (a.currentUser != null) sync()
+            if (a.currentUser != null) { sync(); reloadPrayers() }
         }
     }
 
@@ -148,6 +164,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             reloadAnn()
             pushNow(uid)
+            reloadPrayers()
         } catch (e: Exception) {
             message.value = "Não foi possível sincronizar agora."
         } finally { syncing.value = false }
@@ -209,4 +226,119 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
     fun clearChat() { chat.value = emptyList() }
+
+    suspend fun devoteToday(force: Boolean = false): Result<String> = withContext(Dispatchers.IO) {
+        val v = Daily.today(getApplication())
+        val key = "dev:${java.time.LocalDate.now()}:${translation.value.id}:${v.ref.book}:${v.ref.chapter}:${v.ref.from}"
+        if (!force) userDb.explanation(key)?.let { return@withContext Result.success(it) }
+        BibleAi.devote(v.label(translation.value.english), v.text).onSuccess { userDb.saveExplanation(key, it) }
+    }
+
+    suspend fun defineWord(word: String, verse: Verse?, force: Boolean = false): Result<String> = withContext(Dispatchers.IO) {
+        val key = "dic:${BibleDb.plain(word)}"
+        if (!force) userDb.explanation(key)?.let { return@withContext Result.success(it) }
+        val label = verse?.let { Books.label(it.id, translation.value.english) } ?: ""
+        val text = verse?.text ?: ""
+        BibleAi.define(word, label, text).onSuccess { userDb.saveExplanation(key, it) }
+    }
+
+    fun playChapter(book: Int, chapter: Int, fromVerse: Int = 1) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val vs = bible.chapter(book, chapter)
+            val start = vs.indexOfFirst { it.verse == fromVerse }.coerceAtLeast(0)
+            tts.play(vs, translation.value.english, start)
+        }
+    }
+    fun pauseTts() = tts.pause()
+    fun resumeTts() = tts.resume()
+    fun toggleTts(book: Int, chapter: Int, fromVerse: Int = 1) {
+        when {
+            tts.isSpeaking -> pauseTts()
+            tts.hasQueue -> resumeTts()
+            else -> playChapter(book, chapter, fromVerse)
+        }
+    }
+    fun stopTts() { tts.stop(); sleepJob?.cancel(); sleepLeft.value = 0 }
+    fun setTtsSpeed(s: Float) { tts.speed = s; ttsSpeed.value = tts.speed; prefs.edit().putFloat("ttsSpeed", tts.speed).apply() }
+    fun setSleepMinutes(m: Int) {
+        sleepJob?.cancel()
+        if (m <= 0) { sleepLeft.value = 0; return }
+        sleepLeft.value = m * 60
+        sleepJob = viewModelScope.launch {
+            while (sleepLeft.value > 0) { delay(1000); sleepLeft.value = (sleepLeft.value - 1).coerceAtLeast(0) }
+            tts.stop()
+        }
+    }
+
+    fun planDone(id: String) = userDb.planDone(id)
+    fun togglePlanDay(id: String, day: Int, days: Int, done: Boolean) {
+        if (userDb.planStart(id) == null) userDb.setPlanStart(id, java.time.LocalDate.now().toEpochDay())
+        userDb.setPlanDay(id, day, done)
+    }
+    fun planStart(id: String) = userDb.planStart(id)
+    fun startPlan(id: String) { if (userDb.planStart(id) == null) userDb.setPlanStart(id, java.time.LocalDate.now().toEpochDay()) }
+    fun currentPlanDay(id: String, total: Int): Int {
+        val s = userDb.planStart(id) ?: return 1
+        return (java.time.LocalDate.now().toEpochDay() - s + 1).toInt().coerceIn(1, total)
+    }
+    fun streak(): Int {
+        val days = userDb.completionDays().map { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }.toSet()
+        if (days.isEmpty()) return 0
+        var d = java.time.LocalDate.now()
+        if (d !in days) d = d.minusDays(1)
+        var n = 0
+        while (d in days) { n++; d = d.minusDays(1) }
+        return n
+    }
+    fun setPlanReminder(on: Boolean) { planReminder.value = on; prefs.edit().putBoolean("planReminder", on).apply(); Daily.schedule(getApplication()) }
+
+    fun addPrayer(text: String) {
+        val t = text.trim(); if (t.isEmpty()) return
+        val now = System.currentTimeMillis()
+        userDb.putPrayer(Prayer(java.util.UUID.randomUUID().toString(), t, now, false, 0, now))
+        reloadPrayers()
+    }
+    fun toggleAnswered(p: Prayer) {
+        val now = System.currentTimeMillis()
+        userDb.putPrayer(p.copy(answered = !p.answered, answeredAt = if (!p.answered) now else 0, updated = now))
+        reloadPrayers()
+    }
+    fun deletePrayer(p: Prayer) {
+        userDb.putPrayer(p.copy(deleted = true, updated = System.currentTimeMillis()))
+        reloadPrayers()
+    }
+    private fun reloadPrayers() = viewModelScope.launch(Dispatchers.IO) {
+        prayers.value = userDb.prayers()
+        val uid = auth.currentUser?.uid ?: return@launch
+        runCatching { pushPrayers(uid); pullPrayers(uid); prayers.value = userDb.prayers() }
+    }
+    private fun prayerCol(uid: String) = fs.collection("users").document(uid).collection("oracoes")
+    private suspend fun pushPrayers(uid: String) {
+        val dirty = userDb.dirtyPrayers(); if (dirty.isEmpty()) return
+        dirty.chunked(400).forEach { chunk ->
+            val batch = fs.batch()
+            chunk.forEach { p ->
+                batch.set(prayerCol(uid).document(p.id), mapOf(
+                    "text" to p.text, "created" to p.created, "answered" to p.answered,
+                    "answeredAt" to p.answeredAt, "updated" to p.updated, "deleted" to p.deleted))
+            }
+            batch.commit().await()
+            userDb.markPrayersClean(chunk.map { it.id })
+        }
+    }
+    private suspend fun pullPrayers(uid: String) {
+        val snap = prayerCol(uid).get().await()
+        val dirtyIds = userDb.dirtyPrayers().map { it.id }.toSet()
+        for (d in snap.documents) {
+            if (d.id in dirtyIds) continue
+            val p = Prayer(d.id, d.getString("text") ?: "", d.getLong("created") ?: 0,
+                d.getBoolean("answered") ?: false, d.getLong("answeredAt") ?: 0, d.getLong("updated") ?: 0, d.getBoolean("deleted") ?: false)
+            userDb.putPrayer(p, dirty = false)
+        }
+    }
+
+    fun saveQuiz(cat: String, correct: Int, total: Int) = userDb.addQuizScore(cat, correct, total)
+    fun quizBest(cat: String) = userDb.quizBest(cat)
+
+    override fun onCleared() { tts.shutdown(); super.onCleared() }
 }

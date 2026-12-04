@@ -80,4 +80,21 @@ Contexto do capítulo: ${chapterContext.take(6000)}""").text
     suspend fun explainCharacter(name: String): Result<String> = run { m ->
         m.generateContent("Faça um estudo mais aprofundado sobre o personagem bíblico $name: contexto histórico, principais acontecimentos em ordem, traços de caráter, falhas e virtudes, lições, e onde aparece na Bíblia (com referências). Até ~400 palavras.").text
     }
+
+    suspend fun devote(label: String, text: String): Result<String> = run { m ->
+        m.generateContent("""Escreva um devocional breve (até 250 palavras) em português do Brasil sobre $label.
+Texto: $text
+Organize com estes títulos em linhas próprias:
+Reflexão
+Para pensar
+Oração
+A oração deve ser em primeira pessoa, simples e evangélica. Seja fiel ao texto, sem inventar doutrinas.""").text
+    }
+
+    suspend fun define(word: String, verseLabel: String, verseText: String): Result<String> = run { m ->
+        m.generateContent("""Explique o sentido da palavra ou expressão "$word" no contexto bíblico, em português do Brasil (até 180 palavras).
+Se for hebraico ou grego relevante, cite o termo original e o significado. Dê 1 ou 2 referências cruzadas.
+Versículo: $verseLabel — $verseText
+Não invente citações.""").text
+    }
 }

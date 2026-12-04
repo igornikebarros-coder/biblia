@@ -25,6 +25,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.igor.biblia.R
 import com.igor.biblia.data.Daily
+import com.igor.biblia.data.Translations
 import com.igor.biblia.data.DailyVerse
 import com.igor.biblia.data.TextFit
 import com.igor.biblia.ui.Accent
@@ -40,17 +41,18 @@ abstract class VerseWidget(private val kind: Int) : GlanceAppWidget() {
         val p = Daily.prefs(context)
         val accent = Accent.byName(p.getString("accent", null))
         val translucent = p.getBoolean("widgetTranslucent", false)
+        val english = Translations.byId(p.getString("translation", "livre") ?: "livre").english
         val intent = android.content.Intent(context, com.igor.biblia.MainActivity::class.java).apply {
             action = "com.igor.biblia.ABRIR_VERSICULO"
             putExtra("book", v.ref.book); putExtra("chapter", v.ref.chapter); putExtra("verse", v.ref.from)
             flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val fontScale = context.resources.configuration.fontScale
-        provideContent { Body(v, accent, translucent, kind, intent, fontScale) }
+        provideContent { Body(v, accent, translucent, kind, intent, fontScale, english) }
     }
 
     @Composable
-    private fun Body(v: DailyVerse, accent: Accent, translucent: Boolean, kind: Int, intent: android.content.Intent, fontScale: Float) {
+    private fun Body(v: DailyVerse, accent: Accent, translucent: Boolean, kind: Int, intent: android.content.Intent, fontScale: Float, english: Boolean) {
         val a = if (translucent) 0.62f else 1f
         val bg = ColorProvider(day = Color(0xFFFFFFFF).copy(alpha = a), night = Color(0xFF1C1C1E).copy(alpha = a))
         val fg = ColorProvider(day = Color(0xFF16181D), night = Color(0xFFF2F2F5))
@@ -78,7 +80,7 @@ abstract class VerseWidget(private val kind: Int) : GlanceAppWidget() {
             Spacer(GlanceModifier.height(if (kind == 2) 14.dp else 6.dp))
             Text(fit.text, maxLines = fit.maxLines, modifier = GlanceModifier.defaultWeight(),
                 style = TextStyle(color = fg, fontSize = fit.sizeSp.sp, fontStyle = if (kind == 2) FontStyle.Italic else FontStyle.Normal))
-            Text(if (kind == 0) v.shortLabel else v.label, maxLines = 1,
+            Text(if (kind == 0) v.shortLabel(english) else v.label(english), maxLines = 1,
                 style = TextStyle(color = sub, fontSize = 12.sp, fontWeight = FontWeight.Medium))
         }
     }

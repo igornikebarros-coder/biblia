@@ -90,7 +90,18 @@ private val Amoled = Dark.copy(
     surfaceVariant = Color(0xFF1E1A16)
 )
 
-fun isDark(mode: ThemeMode, system: Boolean) = when (mode) { ThemeMode.SISTEMA -> system; ThemeMode.CLARO -> false; else -> true }
+private val Sepia = lightColorScheme(
+    primary = Color(0xFF6B4A2B), onPrimary = Color(0xFFFFF8E8),
+    primaryContainer = Color(0xFFE8D3B0), onPrimaryContainer = Color(0xFF3A2410),
+    secondary = Color(0xFF7A6248), secondaryContainer = Color(0xFFEDE0C8), onSecondaryContainer = Color(0xFF2C1E10),
+    background = Color(0xFFF4E6C8), onBackground = Color(0xFF3B2A18),
+    surface = Color(0xFFF4E6C8), onSurface = Color(0xFF3B2A18),
+    surfaceVariant = Color(0xFFE6D3B0), onSurfaceVariant = Color(0xFF5A4630),
+    surfaceContainer = Color(0xFFECE0C4), surfaceContainerHigh = Color(0xFFE6D6B4), surfaceContainerLow = Color(0xFFF7ECD4),
+    outline = Color(0xFF8A7358), outlineVariant = Color(0xFFD4C19A)
+)
+
+fun isDark(mode: ThemeMode, system: Boolean) = when (mode) { ThemeMode.SISTEMA -> system; ThemeMode.CLARO, ThemeMode.SEPIA -> false; else -> true }
 
 private fun ColorScheme.amoled() = copy(
     background = Color.Black, surface = Color.Black,
@@ -103,6 +114,7 @@ fun BibliaTheme(mode: ThemeMode, accent: Accent = Accent.CLASSICO, content: @Com
     val dark = isDark(mode, isSystemInDarkTheme())
     val ctx = LocalContext.current
     val base = when {
+        mode == ThemeMode.SEPIA -> Sepia
         accent == Accent.DINAMICO && Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
         accent == Accent.CLASSICO || accent == Accent.DINAMICO -> if (dark) Dark else Light
         else -> if (dark) darkFor(accent.seed, accent.light) else lightFor(accent.seed)

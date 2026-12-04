@@ -45,6 +45,7 @@ fun StudyScreen(vm: AppViewModel, nav: NavHostController) {
             PrimaryTabRow(selectedTabIndex = tab) {
                 Tab(tab == 0, { tab = 0 }, text = { Text("Personagens") }, icon = { Icon(Icons.Outlined.Groups, null) })
                 Tab(tab == 1, { tab = 1 }, text = { Text("Livros") }, icon = { Icon(Icons.Outlined.LibraryBooks, null) })
+                Tab(tab == 2, { tab = 2 }, text = { Text("Ferramentas") }, icon = { Icon(Icons.Outlined.AutoAwesome, null) })
             }
             AnimatedContent(tab, transitionSpec = {
                 val dir = if (targetState > initialState) 1 else -1
@@ -70,14 +71,14 @@ fun StudyScreen(vm: AppViewModel, nav: NavHostController) {
                         }
                     }
                 }
-            } else {
+            } else if (tab == 1) {
                 LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp)) {
                     item { SectionTitle("Antigo Testamento") }
                     items(Books.all.filter { it.oldTestament }, key = { it.id }) { b -> BookRow(vm, nav, b.id) }
                     item { SectionTitle("Novo Testamento") }
                     items(Books.all.filter { !it.oldTestament }, key = { it.id }) { b -> BookRow(vm, nav, b.id) }
                 }
-            }
+            } else ToolGrid(nav)
             }
             }
         }
@@ -87,7 +88,8 @@ fun StudyScreen(vm: AppViewModel, nav: NavHostController) {
 @Composable
 private fun BookRow(vm: AppViewModel, nav: NavHostController, id: Int) {
     val b = Books.byId(id); val i = vm.study.intro(id)
-    ListItem(headlineContent = { Text(b.name, fontWeight = FontWeight.Medium) }, supportingContent = { Text(i?.theme ?: "", maxLines = 1) },
+    val en = vm.translation.collectAsState().value.english
+    ListItem(headlineContent = { Text(b.title(en), fontWeight = FontWeight.Medium) }, supportingContent = { Text(i?.theme ?: "", maxLines = 1) },
         modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { nav.navigate("livro/$id") },
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background))
 }
@@ -100,7 +102,7 @@ private fun RefCard(vm: AppViewModel, nav: NavHostController, refStr: String) {
     Surface(onClick = { nav.openReader(r.book, r.chapter, r.from) }, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Column(Modifier.padding(14.dp)) {
-            Text(r.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text(r.label(vm.translation.collectAsState().value.english), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             Text("“$text”", style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic)
         }
     }
@@ -132,9 +134,10 @@ fun CharacterScreen(vm: AppViewModel, nav: NavHostController, index: Int) {
 @Composable
 fun BookIntroScreen(vm: AppViewModel, nav: NavHostController, bookId: Int) {
     val b = Books.byId(bookId); val i = vm.study.intro(bookId)
-    Scaffold(topBar = { TopAppBar(title = { Text(b.name) }, navigationIcon = { IconButton({ nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") } }) }) { pad ->
+    val en = vm.translation.collectAsState().value.english
+    Scaffold(topBar = { TopAppBar(title = { Text(b.title(en)) }, navigationIcon = { IconButton({ nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") } }) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
-            Text(b.name, style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold)
+            Text(b.title(en), style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold)
             Text(if (b.oldTestament) "Antigo Testamento · ${b.chapters} capítulos" else "Novo Testamento · ${b.chapters} capítulos",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (i != null) {
@@ -144,7 +147,7 @@ fun BookIntroScreen(vm: AppViewModel, nav: NavHostController, bookId: Int) {
                 SectionTitle("Versículo-chave"); RefCard(vm, nav, i.key)
             }
             Spacer(Modifier.height(16.dp))
-            Button({ nav.openReader(bookId, 1) }, Modifier.fillMaxWidth()) { Text("Começar a ler ${b.name}") }
+            Button({ nav.openReader(bookId, 1) }, Modifier.fillMaxWidth()) { Text("Começar a ler ${b.title(en)}") }
             SectionTitle("Capítulos")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 (1..b.chapters).forEach { ch ->
