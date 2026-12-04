@@ -82,7 +82,7 @@ class LockVerse1x1 : LockProvider() {
     }
 }
 
-/** 2x1: versículo COMPLETO. O TextView reduz a letra sozinho (AutoSize 7–14sp); só pagina se nem 7sp couber. */
+/** 2x1: versículo COMPLETO. AutoSize 7–14sp, texto centralizado; só pagina se nem 7sp couber. */
 class LockVerse2x1 : LockProvider() {
     override fun update(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val v = Daily.forLock(context)
@@ -91,7 +91,7 @@ class LockVerse2x1 : LockProvider() {
             // O tamanho real da letra fica a cargo do AutoSize do TextView (limites reais da pílula).
             // Só paginamos se uma estimativa generosa disser que nem com 7sp o texto inteiro cabe.
             val (w, h) = cellSize(manager.getAppWidgetOptions(id), 154f, 68f)
-            val textW = (minOf(w, 154f) - 24f).coerceAtLeast(80f)
+            val textW = (minOf(w, 154f) - 28f).coerceAtLeast(80f)
             val textH = (minOf(h, 70f) - 16f).coerceAtLeast(28f)
             val fit = TextFit.fitFull(
                 v.text, ref, textW, textH,

@@ -3,15 +3,17 @@
     android:id="@+id/lock_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:paddingStart="12dp"
-    android:paddingEnd="12dp"
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp"
     android:paddingTop="8dp"
-    android:paddingBottom="8dp">
+    android:paddingBottom="8dp"
+    android:clipToPadding="true"
+    android:clipChildren="true">
     <TextView
         android:id="@+id/lock_text"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="start|center_vertical"
+        android:gravity="center"
         android:textColor="#FFFFFFFF"
         android:textSize="14sp"
         android:fontFamily="sans-serif-medium"

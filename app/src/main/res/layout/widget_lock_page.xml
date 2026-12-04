@@ -3,7 +3,7 @@
     android:id="@+id/lock_text"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:gravity="start|center_vertical"
+    android:gravity="center"
     android:textColor="#FFFFFFFF"
     android:textSize="14sp"
     android:fontFamily="sans-serif-medium"

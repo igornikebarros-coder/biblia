@@ -1,14 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- O TextView usa AutoSize (API 26+) para caber no tamanho real da pílula.
-     Páginas no ViewFlipper só se o versículo não couber nem com 7sp. -->
+<!-- AutoSize 7–14sp; texto centralizado; folga simétrica 14dp.
+     A pílula do One UI recorta os cantos (e o host pode desenhar o RemoteViews
+     um pouco mais largo que a área visível). Não dá para alterar o padding do
+     AppWidgetHostView no app; centralizar evita o corte nas primeiras letras
+     sem uma margem esquerda grande. Páginas só se nem 7sp couber. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/lock_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:paddingStart="12dp"
-    android:paddingEnd="12dp"
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp"
     android:paddingTop="8dp"
-    android:paddingBottom="8dp">
+    android:paddingBottom="8dp"
+    android:clipToPadding="true"
+    android:clipChildren="true">
     <ViewFlipper
         android:id="@+id/lock_flipper"
         android:layout_width="match_parent"
@@ -21,7 +26,7 @@
             android:id="@+id/lock_text"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:gravity="start|center_vertical"
+            android:gravity="center"
             android:textColor="#FFFFFFFF"
             android:textSize="14sp"
             android:fontFamily="sans-serif-medium"
