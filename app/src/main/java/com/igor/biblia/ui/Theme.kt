@@ -1,12 +1,64 @@
 package com.igor.biblia.ui
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import com.igor.biblia.R
 import com.igor.biblia.ThemeMode
+
+/** Cor de destaque. seed = tom no tema claro; light = tom no tema escuro. */
+enum class Accent(val label: String, val seed: Color, val light: Color) {
+    CLASSICO("Clássico", Color(0xFF7A4B1E), Color(0xFFF0BC85)),
+    AZUL("Azul", Color(0xFF1E4FA8), Color(0xFFA9C7FF)),
+    DOURADO("Dourado", Color(0xFF8A6A00), Color(0xFFF2C94C)),
+    VINHO("Vinho", Color(0xFF8C1D40), Color(0xFFFFB1C3)),
+    VERDE("Verde", Color(0xFF2E6B3A), Color(0xFF9DD8A5)),
+    ROXO("Roxo", Color(0xFF5E3AA8), Color(0xFFCFBCFF)),
+    TEAL("Teal", Color(0xFF00696B), Color(0xFF7FD5D6)),
+    ROSA("Rosa", Color(0xFFB0306A), Color(0xFFFFB0CC)),
+    DINAMICO("Material You", Color(0xFF6750A4), Color(0xFFD0BCFF));
+    companion object { fun byName(n: String?) = entries.firstOrNull { it.name == n } ?: CLASSICO }
+}
+
+enum class ReadingFont(val label: String, val family: FontFamily) {
+    SERIF("Serifada", FontFamily.Serif),
+    SANS("Sem serifa", FontFamily.SansSerif),
+    LITERATA("Literata", FontFamily(Font(R.font.literata_regular), Font(R.font.literata_bold, FontWeight.Bold))),
+    LORA("Lora", FontFamily(Font(R.font.lora_regular), Font(R.font.lora_bold, FontWeight.Bold))),
+    MERRIWEATHER("Merriweather", FontFamily(Font(R.font.merriweather_regular), Font(R.font.merriweather_bold, FontWeight.Bold))),
+    LEXEND("Lexend", FontFamily(Font(R.font.lexend_regular), Font(R.font.lexend_bold, FontWeight.Bold))),
+    ATKINSON("Atkinson (leitura fácil)", FontFamily(Font(R.font.atkinson_regular), Font(R.font.atkinson_bold, FontWeight.Bold)));
+    companion object { fun byName(n: String?) = entries.firstOrNull { it.name == n } ?: SERIF }
+}
+
+private fun lightFor(seed: Color) = Light.copy(
+    primary = seed, onPrimary = Color.White,
+    primaryContainer = lerp(Color.White, seed, 0.20f), onPrimaryContainer = lerp(Color.Black, seed, 0.35f),
+    secondary = lerp(Color(0xFF5F5F66), seed, 0.35f),
+    secondaryContainer = lerp(Color.White, seed, 0.13f), onSecondaryContainer = lerp(Color.Black, seed, 0.30f),
+    background = lerp(Color.White, seed, 0.025f), surface = lerp(Color.White, seed, 0.025f),
+    surfaceContainerLow = lerp(Color.White, seed, 0.04f), surfaceContainer = lerp(Color.White, seed, 0.06f),
+    surfaceContainerHigh = lerp(Color.White, seed, 0.09f), surfaceVariant = lerp(Color.White, seed, 0.11f),
+    onSurfaceVariant = lerp(Color(0xFF45464F), seed, 0.25f), outlineVariant = lerp(Color.White, seed, 0.25f)
+)
+
+private fun darkFor(seed: Color, tone: Color) = Dark.copy(
+    primary = tone, onPrimary = lerp(Color.Black, seed, 0.45f),
+    primaryContainer = lerp(Color(0xFF101010), seed, 0.60f), onPrimaryContainer = lerp(Color.White, tone, 0.35f),
+    secondary = lerp(Color(0xFFC6C6CF), tone, 0.35f),
+    secondaryContainer = lerp(Color(0xFF1A1A1A), seed, 0.35f), onSecondaryContainer = lerp(Color.White, tone, 0.25f),
+    background = lerp(Color(0xFF111214), seed, 0.05f), surface = lerp(Color(0xFF111214), seed, 0.05f),
+    surfaceContainerLow = lerp(Color(0xFF17181A), seed, 0.06f), surfaceContainer = lerp(Color(0xFF1C1D20), seed, 0.08f),
+    surfaceContainerHigh = lerp(Color(0xFF26272A), seed, 0.10f), surfaceVariant = lerp(Color(0xFF2A2B2F), seed, 0.12f),
+    onSurfaceVariant = lerp(Color(0xFFC6C6CF), tone, 0.15f), outlineVariant = lerp(Color(0xFF3A3B40), seed, 0.15f)
+)
 
 private val Light = lightColorScheme(
     primary = Color(0xFF7A4B1E), onPrimary = Color.White,
@@ -40,13 +92,22 @@ private val Amoled = Dark.copy(
 
 fun isDark(mode: ThemeMode, system: Boolean) = when (mode) { ThemeMode.SISTEMA -> system; ThemeMode.CLARO -> false; else -> true }
 
+private fun ColorScheme.amoled() = copy(
+    background = Color.Black, surface = Color.Black,
+    surfaceContainerLow = Color(0xFF070707), surfaceContainer = Color(0xFF0D0D0E), surfaceContainerHigh = Color(0xFF161618),
+    surfaceVariant = Color(0xFF1C1C1E)
+)
+
 @Composable
-fun BibliaTheme(mode: ThemeMode, content: @Composable () -> Unit) {
-    val sys = isSystemInDarkTheme()
-    val scheme = when (mode) {
-        ThemeMode.AMOLED -> Amoled
-        else -> if (isDark(mode, sys)) Dark else Light
+fun BibliaTheme(mode: ThemeMode, accent: Accent = Accent.CLASSICO, content: @Composable () -> Unit) {
+    val dark = isDark(mode, isSystemInDarkTheme())
+    val ctx = LocalContext.current
+    val base = when {
+        accent == Accent.DINAMICO && Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
+        accent == Accent.CLASSICO || accent == Accent.DINAMICO -> if (dark) Dark else Light
+        else -> if (dark) darkFor(accent.seed, accent.light) else lightFor(accent.seed)
     }
+    val scheme = if (mode == ThemeMode.AMOLED) (if (accent == Accent.CLASSICO) Amoled else base.amoled()) else base
     MaterialTheme(colorScheme = scheme, content = content)
 }
 

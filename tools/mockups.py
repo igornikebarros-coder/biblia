@@ -156,3 +156,56 @@ def character():
 
 books(); reader(); explain(); character()
 print('ok')
+
+def settings():
+    c = LIGHT; acc = (30, 79, 168)
+    c = dict(c, prim=acc, sc=(220, 230, 248), bg=(250, 251, 254), cont=(238, 242, 250), conth=(230, 236, 248), pc=(214, 226, 250))
+    im = Image.new('RGB', (W, H), c['bg']); dr = ImageDraw.Draw(im); status(dr, c)
+    topbar(dr, c, 'Ajustes', back=True)
+    y = d(92)
+    def title(t):
+        nonlocal y; dr.text((d(16), y), t, font=f(13, bold=True), fill=c['prim']); y += d(24)
+    title('Tema')
+    labels = ['Sistema', 'Claro', 'Escuro', 'AMOLED']
+    dr.rounded_rectangle([d(16), y, d(344), y + d(38)], radius=d(19), outline=c['var'], width=S)
+    for i, l in enumerate(labels):
+        x0 = d(16 + i * 82)
+        if i == 1: dr.rounded_rectangle([x0, y, x0 + d(82), y + d(38)], radius=d(19), fill=c['sc'])
+        dr.text((x0 + d(41), y + d(19)), l, font=f(12, bold=i == 1), fill=c['on'], anchor='mm')
+    y += d(54); title('Cor de destaque')
+    cols = [('Clássico', (122, 75, 30)), ('Azul', (30, 79, 168)), ('Dourado', (138, 106, 0)), ('Vinho', (140, 29, 64)), ('Verde', (46, 107, 58)),
+            ('Roxo', (94, 58, 168)), ('Teal', (0, 105, 107)), ('Rosa', (176, 48, 106)), ('Material You', (103, 80, 164))]
+    for i, (n, col) in enumerate(cols):
+        cx = d(40 + (i % 5) * 68); cy = y + d(24) + (i // 5) * d(70)
+        dr.ellipse([cx - d(22), cy - d(22), cx + d(22), cy + d(22)], fill=col)
+        if n == 'Azul':
+            dr.ellipse([cx - d(25), cy - d(25), cx + d(25), cy + d(25)], outline=c['on'], width=d(3))
+            dr.text((cx, cy), '✓', font=sym(18), fill='white', anchor='mm')
+        dr.text((cx, cy + d(32)), n, font=f(10), fill=c['on'], anchor='mm')
+    y += d(150); title('Tradução da Bíblia')
+    trs = [('Bíblia Livre', 'Revisão moderna da Almeida (1819)', True), ('Almeida 1911', 'Ortografia original de 1911', False),
+           ('Bíblia Portuguesa Mundial', 'Linguagem atual, domínio público', False), ('Nova Bíblia Viva (Biblica Open)', 'Paráfrase em linguagem simples', False)]
+    for n, desc, sel in trs:
+        dr.rounded_rectangle([d(16), y, d(344), y + d(50)], radius=d(14), fill=c['sc'] if sel else c['cont'])
+        dr.ellipse([d(28), y + d(16), d(46), y + d(34)], outline=c['prim'], width=d(2))
+        if sel: dr.ellipse([d(32), y + d(20), d(42), y + d(30)], fill=c['prim'])
+        dr.text((d(58), y + d(8)), n, font=f(13, bold=True), fill=c['on']); dr.text((d(58), y + d(28)), desc, font=f(11), fill=c['var'])
+        y += d(56)
+    y += d(4); title('Fonte de leitura')
+    fonts = [('Serifada', SERIF), ('Literata', '/usr/share/fonts/truetype/sand-box/google/Literata/Literata-VariableFont_opsz,wght.ttf'),
+             ('Lora', '/usr/share/fonts/truetype/sand-box/google/Lora/Lora-VariableFont_wght.ttf'), ('Lexend', '/usr/share/fonts/truetype/sand-box/google/Lexend/Lexend-VariableFont_wght.ttf')]
+    x = d(16)
+    for i, (n, p) in enumerate(fonts):
+        ft = ImageFont.truetype(p, d(13)); w = dr.textlength(n, font=ft) + d(24)
+        dr.rounded_rectangle([x, y, x + w, y + d(32)], radius=d(8), fill=c['sc'] if i == 1 else None, outline=c['var'], width=S)
+        dr.text((x + d(12), y + d(7)), n, font=ft, fill=c['on']); x += w + d(8)
+    y += d(44)
+    dr.text((d(16), y), 'Espaçamento entre linhas: 1,6×', font=f(12), fill=c['on']); y += d(22)
+    dr.rounded_rectangle([d(16), y, d(344), y + d(6)], radius=d(3), fill=c['sc']); dr.rounded_rectangle([d(16), y, d(170), y + d(6)], radius=d(3), fill=c['prim'])
+    dr.ellipse([d(162), y - d(7), d(180), y + d(13)], fill=c['prim']); y += d(26)
+    title('Versículo do dia')
+    dr.text((d(16), y), 'Notificação diária', font=f(14), fill=c['on']); dr.text((d(16), y + d(20)), 'Todos os dias às 08:00', font=f(11), fill=c['var'])
+    dr.rounded_rectangle([d(296), y + d(4), d(344), y + d(32)], radius=d(14), fill=c['prim']); dr.ellipse([d(320), y + d(8), d(340), y + d(28)], fill='white')
+    im.save(f'{OUT}/6_ajustes_cores_fontes_traducoes.png')
+
+settings()

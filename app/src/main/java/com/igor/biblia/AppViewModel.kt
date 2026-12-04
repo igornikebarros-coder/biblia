@@ -27,7 +27,6 @@ import kotlinx.coroutines.withContext
 enum class ThemeMode(val label: String) { SISTEMA("Sistema"), CLARO("Claro"), ESCURO("Escuro"), AMOLED("AMOLED") }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
-    val bible = BibleDb(app)
     val study = StudyContent(app)
     private val userDb = UserDb(app)
     private val prefs = app.getSharedPreferences("biblia", Context.MODE_PRIVATE)
@@ -36,6 +35,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val theme = MutableStateFlow(runCatching { ThemeMode.valueOf(prefs.getString("theme", "SISTEMA")!!) }.getOrDefault(ThemeMode.SISTEMA))
     val fontSize = MutableStateFlow(prefs.getFloat("font", 18f))
+    val translation = MutableStateFlow(Translations.byId(prefs.getString("translation", "livre") ?: "livre"))
+    val bible: BibleDb get() = BibleDb.get(getApplication(), translation.value.id)
+    val accent = MutableStateFlow(com.igor.biblia.ui.Accent.byName(prefs.getString("accent", null)))
+    val readingFont = MutableStateFlow(com.igor.biblia.ui.ReadingFont.byName(prefs.getString("readingFont", null)))
+    val lineSpacing = MutableStateFlow(prefs.getFloat("lineSpacing", 1.55f))
+    val dailyEnabled = MutableStateFlow(prefs.getBoolean("daily", false))
+    val dailyTime = MutableStateFlow(prefs.getInt("dailyHour", 8) to prefs.getInt("dailyMinute", 0))
+    val widgetTranslucent = MutableStateFlow(prefs.getBoolean("widgetTranslucent", false))
     val lastBook = MutableStateFlow(prefs.getInt("lastBook", 0))
     val lastChapter = MutableStateFlow(prefs.getInt("lastChapter", 1))
 
@@ -51,6 +58,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch(Dispatchers.IO) { reloadAnn() }
+        Daily.schedule(app)
         auth.addAuthStateListener { a ->
             user.value = a.currentUser
             if (a.currentUser != null) sync()
@@ -61,6 +69,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- Preferências ----------
     fun setTheme(t: ThemeMode) { theme.value = t; prefs.edit().putString("theme", t.name).apply() }
+    fun setTranslation(t: Translation) {
+        translation.value = t; prefs.edit().putString("translation", t.id).apply(); refreshWidgets()
+    }
+    fun setAccent(a: com.igor.biblia.ui.Accent) { accent.value = a; prefs.edit().putString("accent", a.name).apply(); refreshWidgets() }
+    fun setReadingFont(f: com.igor.biblia.ui.ReadingFont) { readingFont.value = f; prefs.edit().putString("readingFont", f.name).apply() }
+    fun setLineSpacing(v: Float) { val x = v.coerceIn(1.2f, 2.2f); lineSpacing.value = x; prefs.edit().putFloat("lineSpacing", x).apply() }
+    fun setDaily(on: Boolean) {
+        dailyEnabled.value = on; prefs.edit().putBoolean("daily", on).apply(); Daily.schedule(getApplication())
+    }
+    fun setDailyTime(h: Int, m: Int) {
+        dailyTime.value = h to m; prefs.edit().putInt("dailyHour", h).putInt("dailyMinute", m).apply(); Daily.schedule(getApplication())
+    }
+    fun setWidgetTranslucent(on: Boolean) { widgetTranslucent.value = on; prefs.edit().putBoolean("widgetTranslucent", on).apply(); refreshWidgets() }
+    fun refreshWidgets() = viewModelScope.launch(Dispatchers.IO) { runCatching { com.igor.biblia.widget.Widgets.updateAll(getApplication()) } }
+    fun testNotification() = Daily.notify(getApplication())
+
     fun setFont(s: Float) { val v = s.coerceIn(13f, 32f); fontSize.value = v; prefs.edit().putFloat("font", v).apply() }
     fun setLastRead(book: Int, chapter: Int) {
         lastBook.value = book; lastChapter.value = chapter

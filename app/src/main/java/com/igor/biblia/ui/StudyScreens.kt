@@ -1,5 +1,7 @@
 package com.igor.biblia.ui
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -44,13 +46,19 @@ fun StudyScreen(vm: AppViewModel, nav: NavHostController) {
                 Tab(tab == 0, { tab = 0 }, text = { Text("Personagens") }, icon = { Icon(Icons.Outlined.Groups, null) })
                 Tab(tab == 1, { tab = 1 }, text = { Text("Livros") }, icon = { Icon(Icons.Outlined.LibraryBooks, null) })
             }
+            AnimatedContent(tab, transitionSpec = {
+                val dir = if (targetState > initialState) 1 else -1
+                (slideInHorizontally(spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)) { dir * it / 5 } + fadeIn()) togetherWith (slideOutHorizontally { -dir * it / 5 } + fadeOut())
+            }, label = "studyTab") { tab ->
+            Column {
             if (tab == 0) {
                 OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth().padding(16.dp, 12.dp, 16.dp, 4.dp), singleLine = true,
                     leadingIcon = { Icon(Icons.Outlined.Search, null) }, placeholder = { Text("Buscar personagem") }, shape = RoundedCornerShape(28.dp))
                 val list = vm.study.characters.withIndex().filter { q.isBlank() || BibleDb.plain(it.value.name + " " + it.value.title).contains(BibleDb.plain(q)) }
                 LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(list, key = { it.index }) { (i, c) ->
-                        ElevatedCard(onClick = { nav.navigate("personagem/$i") }, modifier = Modifier.fillMaxWidth()) {
+                        val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                        ElevatedCard(onClick = { nav.navigate("personagem/$i") }, interactionSource = src, modifier = Modifier.fillMaxWidth().pressScale(src).animateItem()) {
                             Column(Modifier.padding(16.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(c.name, style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -69,6 +77,8 @@ fun StudyScreen(vm: AppViewModel, nav: NavHostController) {
                     item { SectionTitle("Novo Testamento") }
                     items(Books.all.filter { !it.oldTestament }, key = { it.id }) { b -> BookRow(vm, nav, b.id) }
                 }
+            }
+            }
             }
         }
     }

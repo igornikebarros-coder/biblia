@@ -10,16 +10,41 @@ import java.text.Normalizer
 
 data class Verse(val id: Int, val book: Int, val chapter: Int, val verse: Int, val text: String)
 
-/** Texto bíblico: banco SQLite pré-empacotado em assets/biblia.db (somente leitura). */
-class BibleDb(private val ctx: Context) {
+data class Translation(val id: String, val name: String, val short: String, val asset: String, val description: String, val license: String, val url: String)
+
+object Translations {
+    val all = listOf(
+        Translation("livre", "Bíblia Livre", "BLIVRE", "biblia.db",
+            "Revisão moderna da Almeida (1819, Textus Receptus) em português do Brasil.",
+            "© 2018 Diego Santos, Mario Sérgio e Marco Teles. Licença Creative Commons Atribuição 3.0 Brasil (CC BY 3.0 BR). Fonte: eBible.org (porbr2018).",
+            "https://ebible.org/porbr2018/"),
+        Translation("a1911", "Almeida 1911", "ALM1911", "biblia_a1911.db",
+            "Reimpressão de 1911 da tradução de João Ferreira de Almeida, com a ortografia original da época.",
+            "Texto em domínio público. Arquivo digital: módulo PorAlmeida1911 da CrossWire Bible Society (distribuído sob GPL), a partir de manuscript4u.",
+            "https://crosswire.org/sword/modules/ModInfo.jsp?modName=PorAlmeida1911"),
+        Translation("bpm", "Bíblia Portuguesa Mundial", "BPM", "biblia_bpm.db",
+            "Tradução em linguagem atual (dialeto brasileiro), ainda em revisão pelos tradutores. Só os 66 livros canônicos foram incluídos.",
+            "Domínio público. Fonte: eBible.org (porbrbsl).",
+            "https://ebible.org/porbrbsl/"),
+        Translation("nbv", "Nova Bíblia Viva (Biblica Open)", "NBV", "biblia_nbv.db",
+            "Paráfrase em linguagem simples e contemporânea.",
+            "Biblica® Open Nova Bíblia Viva™ © 2007, 2010 Biblica, Inc. Licença Creative Commons Atribuição-CompartilhaIgual 4.0 (CC BY-SA 4.0). “Biblica” é marca registrada de Biblica, Inc., usada com permissão. A obra original está disponível gratuitamente em www.biblica.com e open.bible. Fonte: eBible.org (poronbv); texto sem alterações.",
+            "https://ebible.org/poronbv/"),
+    )
+    fun byId(id: String) = all.firstOrNull { it.id == id } ?: all[0]
+}
+
+/** Texto bíblico: bancos SQLite pré-empacotados em assets (somente leitura), um por tradução. */
+class BibleDb(private val ctx: Context, val translation: Translation = Translations.all[0]) {
     private val db: SQLiteDatabase by lazy { open() }
 
     private fun open(): SQLiteDatabase {
-        val f = File(ctx.noBackupFilesDir, "biblia_v$ASSET_VERSION.db")
+        val base = translation.asset.removeSuffix(".db")
+        val f = File(ctx.noBackupFilesDir, "${base}_v$ASSET_VERSION.db")
         if (!f.exists()) {
-            ctx.noBackupFilesDir.listFiles()?.filter { it.name.startsWith("biblia_v") }?.forEach { it.delete() }
+            ctx.noBackupFilesDir.listFiles()?.filter { it.name.startsWith("${base}_v") }?.forEach { it.delete() }
             val tmp = File(f.path + ".tmp")
-            ctx.assets.open("biblia.db").use { input -> tmp.outputStream().use { input.copyTo(it) } }
+            ctx.assets.open(translation.asset).use { input -> tmp.outputStream().use { input.copyTo(it) } }
             tmp.renameTo(f)
         }
         return SQLiteDatabase.openDatabase(f.path, null, SQLiteDatabase.OPEN_READONLY)
@@ -57,7 +82,9 @@ class BibleDb(private val ctx: Context) {
     }
 
     companion object {
-        const val ASSET_VERSION = 1
+        const val ASSET_VERSION = 2
+        private val cache = HashMap<String, BibleDb>()
+        fun get(ctx: Context, id: String): BibleDb = synchronized(cache) { cache.getOrPut(id) { BibleDb(ctx.applicationContext, Translations.byId(id)) } }
         fun plain(s: String): String =
             Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
     }

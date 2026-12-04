@@ -1,0 +1,105 @@
+package com.igor.biblia.widget
+
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.widget.RemoteViews
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.glance.*
+import androidx.glance.action.clickable
+import androidx.glance.appwidget.*
+import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.color.ColorProvider
+import androidx.glance.layout.*
+import androidx.glance.text.FontStyle
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
+import com.igor.biblia.R
+import com.igor.biblia.data.Daily
+import com.igor.biblia.data.DailyVerse
+import com.igor.biblia.ui.Accent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** Widgets “Versículo do dia” no estilo One UI: 2x2, 4x2 e 4x4, cantos arredondados, cor de destaque e opção translúcida. */
+abstract class VerseWidget(private val kind: Int) : GlanceAppWidget() {
+    override val sizeMode: SizeMode = SizeMode.Exact
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val v = withContext(Dispatchers.IO) { Daily.today(context) }
+        val p = Daily.prefs(context)
+        val accent = Accent.byName(p.getString("accent", null))
+        val translucent = p.getBoolean("widgetTranslucent", false)
+        val intent = android.content.Intent(context, com.igor.biblia.MainActivity::class.java).apply {
+            action = "com.igor.biblia.ABRIR_VERSICULO"
+            putExtra("book", v.ref.book); putExtra("chapter", v.ref.chapter); putExtra("verse", v.ref.from)
+            flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        provideContent { Body(v, accent, translucent, kind, intent) }
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun Body(v: DailyVerse, accent: Accent, translucent: Boolean, kind: Int, intent: android.content.Intent) {
+        val a = if (translucent) 0.62f else 1f
+        val bg = ColorProvider(day = Color(0xFFFFFFFF).copy(alpha = a), night = Color(0xFF1C1C1E).copy(alpha = a))
+        val fg = ColorProvider(day = Color(0xFF16181D), night = Color(0xFFF2F2F5))
+        val sub = ColorProvider(day = Color(0xFF5E6168), night = Color(0xFFB4B6BD))
+        val acc = ColorProvider(day = accent.seed, night = accent.light)
+        val textSize = when (kind) { 0 -> 13.sp; 1 -> 15.sp; else -> 19.sp }
+        val maxLines = when (kind) { 0 -> 5; 1 -> 4; else -> 12 }
+        Column(
+            GlanceModifier.fillMaxSize().cornerRadius(26.dp).background(bg).padding(horizontal = 16.dp, vertical = 14.dp)
+                .clickable(actionStartActivity(intent))
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = GlanceModifier.fillMaxWidth()) {
+                Text("✝", style = TextStyle(color = acc, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+                Spacer(GlanceModifier.width(6.dp))
+                Text(if (kind == 0) "Hoje" else "Versículo do dia", style = TextStyle(color = acc, fontSize = 12.sp, fontWeight = FontWeight.Bold))
+            }
+            Spacer(GlanceModifier.height(if (kind == 2) 14.dp else 6.dp))
+            Text("“${v.text}”", maxLines = maxLines, modifier = GlanceModifier.defaultWeight(),
+                style = TextStyle(color = fg, fontSize = textSize, fontStyle = if (kind == 2) FontStyle.Italic else FontStyle.Normal))
+            Text(if (kind == 0) v.shortLabel else v.label, maxLines = 1,
+                style = TextStyle(color = sub, fontSize = 12.sp, fontWeight = FontWeight.Medium))
+        }
+    }
+}
+
+class SmallVerseWidget : VerseWidget(0)
+class MediumVerseWidget : VerseWidget(1)
+class LargeVerseWidget : VerseWidget(2)
+
+class SmallVerseReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = SmallVerseWidget() }
+class MediumVerseReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = MediumVerseWidget() }
+class LargeVerseReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = LargeVerseWidget() }
+
+/** Widgets da tela de bloqueio/AOD do One UI 7+ (1x1 e 2x1, monocromáticos — o fundo é desenhado pelo sistema). */
+open class LockVerseProvider(private val wide: Boolean) : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = update(context, manager, ids)
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: android.os.Bundle?) =
+        update(context, manager, intArrayOf(id))
+
+    fun update(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        val v = Daily.today(context)
+        val rv = RemoteViews(context.packageName, if (wide) R.layout.widget_lock_2x1 else R.layout.widget_lock_1x1)
+        rv.setTextViewText(R.id.lock_ref, v.shortLabel)
+        if (wide) rv.setTextViewText(R.id.lock_text, v.text)
+        rv.setOnClickPendingIntent(R.id.lock_root, Daily.openIntent(context, v.ref, if (wide) 102 else 101))
+        ids.forEach { manager.updateAppWidget(it, rv) }
+    }
+}
+class LockVerse1x1 : LockVerseProvider(false)
+class LockVerse2x1 : LockVerseProvider(true)
+
+object Widgets {
+    suspend fun updateAll(ctx: Context) {
+        SmallVerseWidget().updateAll(ctx); MediumVerseWidget().updateAll(ctx); LargeVerseWidget().updateAll(ctx)
+        val m = AppWidgetManager.getInstance(ctx)
+        LockVerse1x1().update(ctx, m, m.getAppWidgetIds(ComponentName(ctx, LockVerse1x1::class.java)))
+        LockVerse2x1().update(ctx, m, m.getAppWidgetIds(ComponentName(ctx, LockVerse2x1::class.java)))
+    }
+}

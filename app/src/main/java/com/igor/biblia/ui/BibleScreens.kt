@@ -1,6 +1,10 @@
 package com.igor.biblia.ui
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
@@ -41,6 +45,8 @@ import androidx.navigation.NavHostController
 import com.igor.biblia.AppViewModel
 import com.igor.biblia.data.Books
 import com.igor.biblia.data.Verse
+import com.igor.biblia.data.Translations
+import kotlinx.coroutines.launch
 import com.igor.biblia.openReader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -55,10 +61,11 @@ fun BooksScreen(vm: AppViewModel, nav: NavHostController) {
         LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp)) {
             item {
                 val b = if (lastBook > 0) Books.byId(lastBook) else null
+                val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                 Card(
-                    onClick = { if (b != null) nav.openReader(b.id, lastChapter) else nav.openReader(1, 1) },
+                    onClick = { if (b != null) nav.openReader(b.id, lastChapter) else nav.openReader(1, 1) }, interactionSource = src,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().pressScale(src)
                 ) {
                     Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -67,6 +74,23 @@ fun BooksScreen(vm: AppViewModel, nav: NavHostController) {
                                 fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold)
                         }
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                val ctx = LocalContext.current
+                val tr by vm.translation.collectAsState()
+                var daily by remember { mutableStateOf<com.igor.biblia.data.DailyVerse?>(null) }
+                LaunchedEffect(tr.id) { daily = withContext(Dispatchers.IO) { com.igor.biblia.data.Daily.today(ctx) } }
+                AnimatedVisibility(daily != null, enter = fadeIn() + expandVertically(spring(dampingRatio = 0.8f))) {
+                    val d = daily ?: return@AnimatedVisibility
+                    val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    OutlinedCard(onClick = { nav.openReader(d.ref.book, d.ref.chapter, d.ref.from) }, interactionSource = src, modifier = Modifier.fillMaxWidth().pressScale(src)) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text("✝  Versículo do dia", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.height(6.dp))
+                            Text("“${d.text}”", style = MaterialTheme.typography.bodyLarge, fontFamily = FontFamily.Serif)
+                            Text(d.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                        }
                     }
                 }
                 Spacer(Modifier.height(14.dp))
@@ -106,8 +130,9 @@ fun ChaptersScreen(vm: AppViewModel, nav: NavHostController, bookId: Int) {
         LazyVerticalGrid(GridCells.Adaptive(64.dp), Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items((1..b.chapters).toList()) { c ->
+                val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                 Surface(onClick = { nav.openReader(bookId, c) }, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.aspectRatio(1f)) {
+                    interactionSource = src, modifier = Modifier.aspectRatio(1f).pressScale(src, 0.9f)) {
                     Box(contentAlignment = Alignment.Center) { Text("$c", style = MaterialTheme.typography.titleMedium) }
                 }
             }
@@ -115,44 +140,57 @@ fun ChaptersScreen(vm: AppViewModel, nav: NavHostController, bookId: Int) {
     }
 }
 
+private val allChapters: List<Pair<Int, Int>> by lazy { Books.all.flatMap { b -> (1..b.chapters).map { b.id to it } } }
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun ReaderScreen(vm: AppViewModel, nav: NavHostController, bookId: Int, chapter: Int, focusVerse: Int) {
-    val b = Books.byId(bookId)
+fun ReaderScreen(vm: AppViewModel, nav: NavHostController, startBook: Int, startChapter: Int, focusVerse: Int) {
     val ctx = LocalContext.current
-    var verses by remember(bookId, chapter) { mutableStateOf<List<Verse>>(emptyList()) }
-    LaunchedEffect(bookId, chapter) {
-        verses = withContext(Dispatchers.IO) { vm.bible.chapter(bookId, chapter) }
-        vm.setLastRead(bookId, chapter)
-    }
+    val startIndex = remember { allChapters.indexOf(startBook to startChapter).coerceAtLeast(0) }
+    val pager = rememberPagerState(initialPage = startIndex) { allChapters.size }
+    val scope = rememberCoroutineScope()
+    val (bookId, chapter) = allChapters[pager.currentPage]
+    val b = Books.byId(bookId)
     val ann by vm.annotations.collectAsState()
     val font by vm.fontSize.collectAsState()
-    val dark = MaterialTheme.colorScheme.background.let { it.red + it.green + it.blue < 1.2f }
-    var selected by remember(bookId, chapter) { mutableStateOf(setOf<Int>()) }
+    val tr by vm.translation.collectAsState()
+    var selected by remember { mutableStateOf(setOf<Int>()) }
+    LaunchedEffect(pager.settledPage) {
+        val (sb, sc) = allChapters[pager.settledPage]
+        vm.setLastRead(sb, sc)
+        if (pager.settledPage != startIndex || focusVerse == 0) selected = emptySet()
+    }
+    LaunchedEffect(Unit) { if (focusVerse > 0) selected = setOf(Books.verseId(startBook, startChapter, focusVerse)) }
     var showExplainChapter by remember { mutableStateOf(false) }
     var showExplainVerses by remember { mutableStateOf<List<Int>?>(null) }
     var noteFor by remember { mutableStateOf<Int?>(null) }
     var fontMenu by remember { mutableStateOf(false) }
-    val listState = rememberLazyListState()
-    LaunchedEffect(verses, focusVerse) {
-        if (focusVerse > 0 && verses.isNotEmpty()) { listState.scrollToItem((focusVerse - 1).coerceAtMost(verses.size - 1) + 1); selected = setOf(Books.verseId(bookId, chapter, focusVerse)) }
+    var trMenu by remember { mutableStateOf(false) }
+    fun go(delta: Int) = scope.launch { pager.animateScrollToPage((pager.currentPage + delta).coerceIn(0, allChapters.size - 1), animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) }
+    val selText = {
+        val vs = vm.bible.verses(selected.sorted())
+        vs.joinToString(" ") { "${it.verse} ${it.text}" } + "\n— ${b.name} $chapter:" + vs.joinToString(",") { "${it.verse}" } + " (${tr.name})"
     }
-    fun go(c: Int) {
-        val (nb, nc) = when {
-            c < 1 -> if (bookId > 1) (bookId - 1) to Books.byId(bookId - 1).chapters else return
-            c > b.chapters -> if (bookId < 66) (bookId + 1) to 1 else return
-            else -> bookId to c
-        }
-        nav.navigate("ler/$nb/$nc?v=0") { popUpTo("ler/{b}/{c}?v={v}") { inclusive = true } }
-    }
-    val selText = { verses.filter { it.id in selected }.let { vs -> vs.joinToString(" ") { "${it.verse} ${it.text}" } + "\n— ${b.name} $chapter:" + vs.joinToString(",") { "${it.verse}" } + " (Bíblia Livre)" } }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("${b.name} $chapter", fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { nav.navigate("capitulos/$bookId") }) },
+                title = {
+                    AnimatedContent("${b.name} $chapter", transitionSpec = { (fadeIn(tween(180)) + slideInVertically { it / 3 }) togetherWith fadeOut(tween(120)) }, label = "title") { t ->
+                        Text(t, fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.clickable { nav.navigate("capitulos/$bookId") })
+                    }
+                },
                 navigationIcon = { IconButton({ nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") } },
                 actions = {
+                    Box {
+                        TextButton({ trMenu = true }) { Text(tr.short, style = MaterialTheme.typography.labelLarge) }
+                        DropdownMenu(trMenu, { trMenu = false }) {
+                            Translations.all.forEach { t ->
+                                DropdownMenuItem(text = { Text(t.name) }, onClick = { vm.setTranslation(t); trMenu = false },
+                                    trailingIcon = { if (t.id == tr.id) Icon(Icons.Filled.Check, null) })
+                            }
+                        }
+                    }
                     IconButton({ showExplainChapter = true }) { Icon(Icons.Outlined.Lightbulb, "Entender o capítulo") }
                     Box {
                         IconButton({ fontMenu = true }) { Icon(Icons.Outlined.FormatSize, "Tamanho da letra") }
@@ -162,80 +200,63 @@ fun ReaderScreen(vm: AppViewModel, nav: NavHostController, bookId: Int, chapter:
                                 Text("${font.toInt()}", Modifier.width(32.dp), style = MaterialTheme.typography.titleMedium)
                                 IconButton({ vm.setFont(font + 1) }) { Text("A+", fontSize = 20.sp) }
                             }
+                            DropdownMenuItem(text = { Text("Mais opções de leitura") }, leadingIcon = { Icon(Icons.Outlined.Tune, null) },
+                                onClick = { fontMenu = false; nav.navigate("ajustes") })
                         }
                     }
                 })
         },
         bottomBar = {
-            if (selected.isNotEmpty()) {
-                Surface(tonalElevation = 3.dp, color = MaterialTheme.colorScheme.surfaceContainer) {
-                    Column(Modifier.navigationBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp)) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            HighlightColors.forEachIndexed { i, c ->
-                                Box(Modifier.size(30.dp).clip(CircleShape).background(c).clickable { vm.setColor(selected, i + 1); selected = emptySet() })
+            AnimatedContent(selected.isNotEmpty(), transitionSpec = {
+                (slideInVertically(spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn()) togetherWith (slideOutVertically { it } + fadeOut())
+            }, label = "bottom") { hasSel ->
+                if (hasSel) {
+                    Surface(tonalElevation = 3.dp, color = MaterialTheme.colorScheme.surfaceContainer) {
+                        Column(Modifier.navigationBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp)) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                HighlightColors.forEachIndexed { i, c ->
+                                    Box(Modifier.size(30.dp).bounceClick { vm.setColor(selected, i + 1); selected = emptySet() }.clip(CircleShape).background(c))
+                                }
+                                Box(Modifier.size(30.dp).bounceClick { vm.setColor(selected, 0); selected = emptySet() }.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
+                                    contentAlignment = Alignment.Center) { Icon(Icons.Outlined.FormatColorReset, "Remover destaque", Modifier.size(18.dp)) }
+                                Spacer(Modifier.weight(1f))
+                                AnimatedContent(selected.size, label = "count") { n -> Text("$n sel.", style = MaterialTheme.typography.labelMedium) }
+                                IconButton({ selected = emptySet() }, Modifier.size(32.dp)) { Icon(Icons.Filled.Close, "Limpar seleção") }
                             }
-                            Box(Modifier.size(30.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).clickable { vm.setColor(selected, 0); selected = emptySet() },
-                                contentAlignment = Alignment.Center) { Icon(Icons.Outlined.FormatColorReset, "Remover destaque", Modifier.size(18.dp)) }
-                            Spacer(Modifier.weight(1f))
-                            Text("${selected.size} sel.", style = MaterialTheme.typography.labelMedium)
-                            IconButton({ selected = emptySet() }, Modifier.size(32.dp)) { Icon(Icons.Filled.Close, "Limpar seleção") }
-                        }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            val allFav = selected.all { ann[it]?.fav == true }
-                            Action(if (allFav) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, "Favoritar") { vm.toggleFav(selected); selected = emptySet() }
-                            Action(Icons.Outlined.EditNote, "Nota") { noteFor = selected.min() }
-                            Action(Icons.Outlined.ContentCopy, "Copiar") { copyText(ctx, selText()); selected = emptySet() }
-                            Action(Icons.Outlined.Share, "Enviar") { shareText(ctx, selText()) }
-                            Action(Icons.Outlined.AutoAwesome, "Explicar") { showExplainVerses = selected.toList() }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                val allFav = selected.all { ann[it]?.fav == true }
+                                Action(if (allFav) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, "Favoritar") { vm.toggleFav(selected); selected = emptySet() }
+                                Action(Icons.Outlined.EditNote, "Nota") { noteFor = selected.min() }
+                                Action(Icons.Outlined.ContentCopy, "Copiar") { copyText(ctx, selText()); selected = emptySet() }
+                                Action(Icons.Outlined.Share, "Enviar") { shareText(ctx, selText()) }
+                                Action(Icons.Outlined.AutoAwesome, "Explicar") { showExplainVerses = selected.toList() }
+                            }
                         }
                     }
-                }
-            } else {
-                Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FilledTonalIconButton({ go(chapter - 1) }, enabled = !(bookId == 1 && chapter == 1)) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Capítulo anterior") }
-                    Spacer(Modifier.weight(1f))
-                    AssistChip(onClick = { showExplainChapter = true }, label = { Text("Entender o capítulo") }, leadingIcon = { Icon(Icons.Outlined.Lightbulb, null, Modifier.size(18.dp)) })
-                    Spacer(Modifier.weight(1f))
-                    FilledTonalIconButton({ go(chapter + 1) }, enabled = !(bookId == 66 && chapter == b.chapters)) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Próximo capítulo") }
+                } else {
+                    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FilledTonalIconButton({ go(-1) }, enabled = pager.currentPage > 0) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Capítulo anterior") }
+                        Spacer(Modifier.weight(1f))
+                        AssistChip(onClick = { showExplainChapter = true }, label = { Text("Entender o capítulo") },
+                            leadingIcon = { Icon(Icons.Outlined.Lightbulb, null, Modifier.size(18.dp)) })
+                        Spacer(Modifier.weight(1f))
+                        FilledTonalIconButton({ go(1) }, enabled = pager.currentPage < allChapters.size - 1) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Próximo capítulo") }
+                    }
                 }
             }
         }
     ) { pad ->
-        LazyColumn(Modifier.padding(pad).fillMaxSize(), state = listState, contentPadding = PaddingValues(20.dp, 8.dp, 20.dp, 32.dp)) {
-            item {
-                Text("Capítulo $chapter", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(bottom = 8.dp))
-            }
-            items(verses, key = { it.id }) { v ->
-                val a = ann[v.id]
-                val isSel = v.id in selected
-                val bg = when { isSel -> MaterialTheme.colorScheme.primary.copy(alpha = 0.16f); a != null -> highlight(a.color, dark); else -> androidx.compose.ui.graphics.Color.Transparent }
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(bg)
-                    .clickable { selected = if (isSel) selected - v.id else selected + v.id }.padding(horizontal = 6.dp, vertical = 4.dp)) {
-                    Text(buildAnnotatedString {
-                        withStyle(SpanStyle(fontSize = 0.62.em, baselineShift = BaselineShift.Superscript, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)) { append("${v.verse} ") }
-                        append(v.text)
-                        if (a?.fav == true) withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) { append("  ★") }
-                    }, fontSize = font.sp, lineHeight = (font * 1.55f).sp, fontFamily = FontFamily.Serif,
-                        textDecoration = if (isSel) androidx.compose.ui.text.style.TextDecoration.Underline else null)
-                    if (!a?.note.isNullOrBlank()) {
-                        Row(Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable { noteFor = v.id }.padding(8.dp)) {
-                            Icon(Icons.Outlined.StickyNote2, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(6.dp)); Text(a!!.note, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-            }
-            item {
-                Spacer(Modifier.height(12.dp))
-                Text("Bíblia Livre — CC BY 3.0 BR", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        HorizontalPager(pager, Modifier.padding(pad).fillMaxSize(), beyondViewportPageCount = 1, key = { it }) { page ->
+            val (pb, pc) = allChapters[page]
+            ChapterPage(vm, pb, pc, if (page == startIndex) focusVerse else 0, ann, selected,
+                onToggle = { id -> selected = if (id in selected) selected - id else selected + id },
+                onNote = { noteFor = it })
         }
     }
 
     if (showExplainChapter) {
         ModalBottomSheet(onDismissRequest = { showExplainChapter = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp).animateContentSize()) {
                 Text("Entender ${b.name} $chapter", style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold)
                 vm.study.intro(bookId)?.let { i ->
                     SectionTitle("Sobre o livro")
@@ -249,8 +270,9 @@ fun ReaderScreen(vm: AppViewModel, nav: NavHostController, bookId: Int, chapter:
     }
     showExplainVerses?.let { ids ->
         ModalBottomSheet(onDismissRequest = { showExplainVerses = null }) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
-                val label = "${b.name} $chapter:" + ids.sorted().joinToString(",") { "${Books.verseOf(it)}" }
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp).animateContentSize()) {
+                val f = ids.min()
+                val label = "${Books.byId(Books.bookOf(f)).name} ${Books.chapterOf(f)}:" + ids.sorted().joinToString(",") { "${Books.verseOf(it)}" }
                 Text(label, style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
                 AiBlock(key = ids.sorted().joinToString(), load = { vm.explainVerses(ids) }, regenerable = false)
@@ -268,8 +290,59 @@ fun ReaderScreen(vm: AppViewModel, nav: NavHostController, bookId: Int, chapter:
 }
 
 @Composable
+private fun ChapterPage(vm: AppViewModel, bookId: Int, chapter: Int, focusVerse: Int, ann: Map<Int, com.igor.biblia.data.VerseMark>, selected: Set<Int>,
+                        onToggle: (Int) -> Unit, onNote: (Int) -> Unit) {
+    val tr by vm.translation.collectAsState()
+    val font by vm.fontSize.collectAsState()
+    val family by vm.readingFont.collectAsState()
+    val spacing by vm.lineSpacing.collectAsState()
+    var verses by remember(bookId, chapter) { mutableStateOf<List<Verse>?>(null) }
+    LaunchedEffect(bookId, chapter, tr.id) { verses = withContext(Dispatchers.IO) { vm.bible.chapter(bookId, chapter) } }
+    val dark = MaterialTheme.colorScheme.background.let { it.red + it.green + it.blue < 1.2f }
+    val listState = rememberLazyListState()
+    LaunchedEffect(verses != null, focusVerse) {
+        val vs = verses
+        if (focusVerse > 0 && vs != null && vs.isNotEmpty()) listState.scrollToItem(vs.indexOfFirst { it.verse == focusVerse }.coerceAtLeast(0) + 1)
+    }
+    val vs = verses
+    if (vs == null) { Box(Modifier.fillMaxSize()) ; return }
+    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(20.dp, 8.dp, 20.dp, 32.dp)) {
+        item {
+            Text("${Books.byId(bookId).name} · Capítulo $chapter", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(bottom = 8.dp))
+        }
+        items(vs, key = { it.id }) { v ->
+            val a = ann[v.id]
+            val isSel = v.id in selected
+            val target = when { isSel -> MaterialTheme.colorScheme.primary.copy(alpha = 0.16f); a != null && a.color > 0 -> highlight(a.color, dark); else -> MaterialTheme.colorScheme.background.copy(alpha = 0f) }
+            val bg by animateColorAsState(target, tween(260), label = "verseBg")
+            val underline by animateFloatAsState(if (isSel) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "sel")
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(bg)
+                .clickable { onToggle(v.id) }.padding(horizontal = 6.dp, vertical = 4.dp)) {
+                Text(buildAnnotatedString {
+                    withStyle(SpanStyle(fontSize = 0.62.em, baselineShift = BaselineShift.Superscript, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)) { append("${v.verse} ") }
+                    append(v.text)
+                    if (a?.fav == true) withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) { append("  ★") }
+                }, fontSize = font.sp, lineHeight = (font * spacing).sp, fontFamily = family.family)
+                Box(Modifier.padding(top = 2.dp).height(2.dp).fillMaxWidth(underline).clip(RoundedCornerShape(1.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.6f * underline)))
+                AnimatedVisibility(!a?.note.isNullOrBlank()) {
+                    Row(Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable { onNote(v.id) }.padding(8.dp)) {
+                        Icon(Icons.Outlined.StickyNote2, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(6.dp)); Text(a?.note ?: "", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+        item {
+            Spacer(Modifier.height(12.dp))
+            Text("${tr.name} — ${tr.license.substringBefore(". Fonte")}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
 private fun Action(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.bounceClick(onClick).padding(horizontal = 10.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(icon, label); Text(label, style = MaterialTheme.typography.labelSmall)
     }
 }

@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">Bíblia Estudo</string>
+    <string name="widget_desc">Versículo do dia</string>
+    <string name="widget_small">Versículo do dia (pequeno)</string>
+    <string name="widget_medium">Versículo do dia (médio)</string>
+    <string name="widget_large">Versículo do dia (grande)</string>
+    <string name="widget_lock_1x1">Versículo do dia · bloqueio 1x1</string>
+    <string name="widget_lock_2x1">Versículo do dia · bloqueio 2x1</string>
 </resources>

@@ -169,8 +169,6 @@ fun AssistantScreen(vm: AppViewModel) {
 fun MoreScreen(vm: AppViewModel, nav: NavHostController) {
     val user by vm.user.collectAsState()
     val syncing by vm.syncing.collectAsState()
-    val theme by vm.theme.collectAsState()
-    val font by vm.fontSize.collectAsState()
     val ann by vm.annotations.collectAsState()
     val activity = LocalContext.current as Activity
     Scaffold(topBar = { TopAppBar(title = { Text("Mais", fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold) }) }) { pad ->
@@ -207,16 +205,9 @@ fun MoreScreen(vm: AppViewModel, nav: NavHostController) {
             val favs = ann.values.count { it.fav }; val notes = ann.values.count { it.note.isNotBlank() }; val hls = ann.values.count { it.color > 0 }
             ListItem(headlineContent = { Text("Favoritos, destaques e notas") }, supportingContent = { Text("$favs favoritos · $hls destaques · $notes notas") },
                 leadingContent = { Icon(Icons.Outlined.Bookmarks, null) }, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { nav.navigate("anotacoes") })
-            SectionTitle("Aparência")
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                ThemeMode.entries.forEachIndexed { i, t ->
-                    SegmentedButton(theme == t, { vm.setTheme(t) }, SegmentedButtonDefaults.itemShape(i, ThemeMode.entries.size)) { Text(t.label, maxLines = 1) }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            Text("Tamanho da letra: ${font.toInt()}", style = MaterialTheme.typography.bodyMedium)
-            Slider(font, { vm.setFont(it) }, valueRange = 13f..32f, steps = 18)
-            Text("No princípio criou Deus os céus e a terra.", fontFamily = FontFamily.Serif, fontSize = androidx.compose.ui.unit.TextUnit(font, androidx.compose.ui.unit.TextUnitType.Sp))
+            SectionTitle("Personalizar")
+            ListItem(headlineContent = { Text("Ajustes") }, supportingContent = { Text("Tema, cores, tradução, fonte, versículo do dia e widgets") },
+                leadingContent = { Icon(Icons.Outlined.Palette, null) }, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { nav.navigate("ajustes") })
             SectionTitle("Aplicativo")
             ListItem(headlineContent = { Text("Sobre e créditos") }, supportingContent = { Text("Tradução, licença e versão") },
                 leadingContent = { Icon(Icons.Outlined.Info, null) }, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { nav.navigate("sobre") })
@@ -272,18 +263,17 @@ fun AboutScreen(nav: NavHostController) {
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
             Text("Bíblia Estudo", style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold)
             Text("Versão $version", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            SectionTitle("Texto bíblico")
-            Text("Bíblia Livre — a Bíblia Sagrada em português do Brasil, atualizada a partir da tradução de 1819 de João Ferreira de Almeida (edição Textus Receptus).")
-            Spacer(Modifier.height(6.dp))
-            Text("Copyright © 2018 Diego Santos, Mario Sérgio e Marco Teles. Licença Creative Commons Atribuição 3.0 Brasil (CC BY 3.0 BR). Reprodução permitida desde que devidamente mencionados fonte e autores.",
-                style = MaterialTheme.typography.bodySmall)
-            Text("Fonte do arquivo: eBible.org (porbr2018). O texto foi convertido para banco de dados sem alterações de conteúdo; colchetes indicam palavras acrescentadas pelos tradutores.",
-                style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
-            Row {
-                TextButton({ open("https://sites.google.com/site/biblialivre/") }) { Text("Bíblia Livre") }
-                TextButton({ open("https://ebible.org/porbr2018/") }) { Text("eBible.org") }
-                TextButton({ open("https://creativecommons.org/licenses/by/3.0/br/") }) { Text("Licença") }
+            SectionTitle("Traduções da Bíblia")
+            com.igor.biblia.data.Translations.all.forEach { t ->
+                Text(t.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+                Text(t.description, style = MaterialTheme.typography.bodySmall)
+                Text(t.license, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton({ open(t.url) }, contentPadding = PaddingValues(0.dp)) { Text(t.url, style = MaterialTheme.typography.labelSmall) }
             }
+            Text("Os textos foram convertidos para banco de dados sem alterações de conteúdo (apenas espaços). Na Bíblia Livre, colchetes indicam palavras acrescentadas pelos tradutores. Licenças: creativecommons.org/licenses/by/3.0/br e creativecommons.org/licenses/by-sa/4.0.",
+                style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+            SectionTitle("Fontes")
+            Text("Literata, Lora, Merriweather, Lexend e Atkinson Hyperlegible — SIL Open Font License 1.1 (Google Fonts).", style = MaterialTheme.typography.bodySmall)
             SectionTitle("Conteúdo de estudo")
             Text("As introduções dos livros e os perfis de personagens foram escritos para este app. As explicações de capítulos, versículos e o Assistente usam IA (Google Gemini via Firebase AI Logic) e ficam guardadas no aparelho depois de geradas. Textos gerados por IA podem conter erros: confira sempre com a Bíblia.",
                 style = MaterialTheme.typography.bodyMedium)

@@ -9,11 +9,23 @@ App Android (Kotlin + Jetpack Compose + Material 3) para ler e estudar a Bíblia
 - **Estudo**: introdução de cada um dos 66 livros (autor, data, tema, resumo, versículo-chave) e 52 perfis de personagens (quem foi, onde aparece, versículos-chave).
 - **IA (Firebase AI Logic / Gemini)**: “Entender o capítulo”, “Explicar” versículos selecionados, estudo aprofundado de personagens e o **Assistente** (chat). Explicações ficam em cache no aparelho.
 - **Login com Google** (Firebase Auth + Credential Manager) com sincronização de favoritos/destaques/notas no Firestore (`users/{uid}/biblia/{versiculo}`). A leitura funciona sem login.
-- Temas **Sistema, Claro, Escuro e AMOLED**.
+- Temas **Sistema, Claro, Escuro e AMOLED** + cores de destaque (Clássico, Azul, Dourado, Vinho, Verde, Roxo, Teal, Rosa, Material You).
+- **4 traduções** (Bíblia Livre, Almeida 1911, Bíblia Portuguesa Mundial, Nova Bíblia Viva Biblica Open), **fontes de leitura** (Literata, Lora, Merriweather, Lexend, Atkinson) e espaçamento entre linhas.
+- Deslizar entre abas e entre capítulos, animações com mola.
+- **Versículo do dia**: notificação diária (WorkManager) e widgets 2x2, 4x2, 4x4 + widgets 1x1/2x1 para a tela de bloqueio do One UI 7+.
+
+### Traduções e licenças
+| Tradução | Licença | Fonte |
+|---|---|---|
+| Bíblia Livre | CC BY 3.0 BR — © 2018 Diego Santos, Mario Sérgio e Marco Teles | eBible.org porbr2018 |
+| Almeida 1911 | Domínio público (módulo digital GPL) | CrossWire PorAlmeida1911 |
+| Bíblia Portuguesa Mundial | Domínio público | eBible.org porbrbsl |
+| Biblica® Open Nova Bíblia Viva™ | CC BY-SA 4.0 — © 2007, 2010 Biblica, Inc. | eBible.org poronbv |
 
 | | | | |
 |---|---|---|---|
 | ![](docs/1_biblia_livros.png) | ![](docs/2_leitor_joao3.png) | ![](docs/3_entender_capitulo_amoled.png) | ![](docs/4_personagem_davi.png) |
+| ![](docs/6_ajustes_cores_fontes_traducoes.png) | ![](docs/7_widgets.png) | ![](docs/5_icone.png) | |
 
 (As imagens acima são mockups das telas.)
 
