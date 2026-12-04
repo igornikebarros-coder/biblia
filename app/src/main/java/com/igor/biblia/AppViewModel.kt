@@ -45,6 +45,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val dailyEnabled = MutableStateFlow(prefs.getBoolean("daily", false))
     val dailyTime = MutableStateFlow(prefs.getInt("dailyHour", 8) to prefs.getInt("dailyMinute", 0))
     val widgetTranslucent = MutableStateFlow(prefs.getBoolean("widgetTranslucent", false))
+    val lockMode = MutableStateFlow(prefs.getString("lockMode", Daily.LOCK_AUTO) ?: Daily.LOCK_AUTO)
+    val lockVerseId = MutableStateFlow(prefs.getInt("lockVerseId", 0))
     val lastBook = MutableStateFlow(prefs.getInt("lastBook", 0))
     val lastChapter = MutableStateFlow(prefs.getInt("lastChapter", 1))
 
@@ -98,6 +100,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         dailyTime.value = h to m; prefs.edit().putInt("dailyHour", h).putInt("dailyMinute", m).apply(); Daily.schedule(getApplication())
     }
     fun setWidgetTranslucent(on: Boolean) { widgetTranslucent.value = on; prefs.edit().putBoolean("widgetTranslucent", on).apply(); refreshWidgets() }
+    fun setLockMode(mode: String) {
+        lockMode.value = mode
+        prefs.edit().putString("lockMode", mode).apply()
+        refreshWidgets()
+    }
+    fun setLockVerse(id: Int, announce: Boolean = true) {
+        lockVerseId.value = id
+        lockMode.value = Daily.LOCK_FIXED
+        prefs.edit().putInt("lockVerseId", id).putString("lockMode", Daily.LOCK_FIXED).apply()
+        refreshWidgets()
+        if (announce) message.value = "Definido para a tela de bloqueio"
+    }
     fun refreshWidgets() = viewModelScope.launch(Dispatchers.IO) { runCatching { com.igor.biblia.widget.Widgets.updateAll(getApplication()) } }
     fun testNotification() = Daily.notify(getApplication())
 

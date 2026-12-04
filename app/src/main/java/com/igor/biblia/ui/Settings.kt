@@ -37,7 +37,10 @@ import androidx.navigation.NavHostController
 import com.igor.biblia.AppViewModel
 import com.igor.biblia.ThemeMode
 import com.igor.biblia.data.Daily
+import com.igor.biblia.data.DailyVerse
 import com.igor.biblia.data.Translations
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -52,6 +55,12 @@ fun SettingsScreen(vm: AppViewModel, nav: NavHostController) {
     val daily by vm.dailyEnabled.collectAsState()
     val time by vm.dailyTime.collectAsState()
     val translucent by vm.widgetTranslucent.collectAsState()
+    val lockMode by vm.lockMode.collectAsState()
+    val lockId by vm.lockVerseId.collectAsState()
+    var lockPreview by remember { mutableStateOf<DailyVerse?>(null) }
+    LaunchedEffect(lockMode, lockId, tr.id) {
+        lockPreview = withContext(Dispatchers.IO) { Daily.forLock(ctx) }
+    }
     var timeDialog by remember { mutableStateOf(false) }
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         vm.setDaily(ok)
@@ -139,17 +148,53 @@ fun SettingsScreen(vm: AppViewModel, nav: NavHostController) {
                 }
             }
 
-            // ---------- Widgets ----------
-            SectionTitle("Widgets")
-            ListItem(headlineContent = { Text("Fundo translúcido") }, supportingContent = { Text("Deixa o papel de parede aparecer atrás do widget") },
-                leadingContent = { Icon(Icons.Outlined.Widgets, null) },
-                trailingContent = { Switch(translucent, { vm.setWidgetTranslucent(it) }) }, colors = ListItemDefaults.colors(containerColor = Color.Transparent))
-            Text("Tela inicial: toque e segure um espaço vazio › Widgets › Bíblia Estudo (pequeno 2x2, médio 4x2 ou grande 4x4).\n\nTela de bloqueio (One UI 7 ou mais novo): toque e segure a tela de bloqueio › Widgets › Bíblia Estudo (1x1 ou 2x1). Lá o sistema desenha o widget em uma cor só.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // ---------- Tela de bloqueio ----------
+            SectionTitle("Tela de bloqueio")
+            Text("Versículo da tela de bloqueio", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 6.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(lockMode == Daily.LOCK_AUTO, { vm.setLockMode(Daily.LOCK_AUTO) }, label = { Text("Automático") })
+                FilterChip(lockMode == Daily.LOCK_DAILY, { vm.setLockMode(Daily.LOCK_DAILY) }, label = { Text("Versículo do dia") })
+                FilterChip(lockMode == Daily.LOCK_FIXED, { vm.setLockMode(Daily.LOCK_FIXED) }, label = { Text("Fixo") })
+            }
+            Text(
+                when (lockMode) {
+                    Daily.LOCK_DAILY -> "Usa o mesmo versículo do dia do app e da notificação."
+                    Daily.LOCK_FIXED -> "Um versículo escolhido por você, até trocar."
+                    else -> "Um versículo curto diferente a cada dia, da lista curada."
+                },
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp, bottom = 8.dp)
+            )
+            lockPreview?.let { v ->
+                val long = v.text.length > Daily.LOCK_SOFT_MAX
+                ElevatedCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text("“${v.text}”", style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Serif)
+                        Text(v.label(tr.english), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp))
+                        if (long) Text("Versículo longo, pode ser reduzido", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            }
+            if (lockMode == Daily.LOCK_FIXED || lockMode == Daily.LOCK_AUTO) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton({ nav.navigate("bloqueio") }, Modifier.fillMaxWidth()) {
+                    Icon(Icons.Outlined.Lock, null); Spacer(Modifier.width(8.dp)); Text(if (lockMode == Daily.LOCK_FIXED) "Escolher versículo" else "Ver lista curta / escolher um fixo")
+                }
+            }
+            Text("Tela de bloqueio (One UI 7 ou mais novo): toque e segure a tela de bloqueio › Widgets › Bíblia Estudo (1x1 ou 2x1). O sistema desenha o fundo e a cor.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
             TextButton({
                 runCatching { ctx.startActivity(Intent("android.settings.LOCK_SCREEN_SETTINGS")) }
                     .onFailure { runCatching { ctx.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) } }
             }) { Text("Abrir ajustes da tela de bloqueio") }
+
+            // ---------- Widgets ----------
+            SectionTitle("Widgets")
+            ListItem(headlineContent = { Text("Fundo translúcido") }, supportingContent = { Text("Deixa o papel de parede aparecer atrás do widget da tela inicial") },
+                leadingContent = { Icon(Icons.Outlined.Widgets, null) },
+                trailingContent = { Switch(translucent, { vm.setWidgetTranslucent(it) }) }, colors = ListItemDefaults.colors(containerColor = Color.Transparent))
+            Text("Tela inicial: toque e segure um espaço vazio › Widgets › Bíblia Estudo (pequeno 2x2, médio 4x2 ou grande 4x4).",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     if (timeDialog) {

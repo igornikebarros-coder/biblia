@@ -242,6 +242,7 @@ fun ReaderScreen(vm: AppViewModel, nav: NavHostController, startBook: Int, start
                                 if (selected.size == 1) {
                                     Action(Icons.Outlined.Compare, "Comparar") { nav.navigate("comparar/${selected.first()}") }
                                     Action(Icons.Outlined.Image, "Imagem") { nav.navigate("imagem/${selected.first()}") }
+                                    Action(Icons.Outlined.Lock, "Bloqueio") { vm.setLockVerse(selected.first()); selected = emptySet() }
                                 }
                             }
                         }

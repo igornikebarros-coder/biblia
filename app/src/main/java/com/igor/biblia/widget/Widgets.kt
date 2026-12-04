@@ -7,6 +7,12 @@ import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
+import android.graphics.Typeface
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.AbsoluteSizeSpan
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.util.TypedValue
 import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
@@ -101,25 +107,46 @@ open class LockVerseProvider(private val wide: Boolean) : AppWidgetProvider() {
         update(context, manager, intArrayOf(id))
 
     fun update(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        // Na tela de bloqueio só cabem versículos curtos; o do dia no app/notificação permanece o original.
-        val v = Daily.todayForLock(context)
+        val v = Daily.forLock(context)
         val en = Translations.byId(Daily.prefs(context).getString("translation", "livre") ?: "livre").english
+        val ref = v.shortLabel(en)
         ids.forEach { id ->
             val rv = RemoteViews(context.packageName, if (wide) R.layout.widget_lock_2x1 else R.layout.widget_lock_1x1)
-            rv.setTextViewText(R.id.lock_ref, v.shortLabel(en))
             if (wide) {
-                val (w, h) = cellSize(manager.getAppWidgetOptions(id), 154f, 64f)
-                val textW = w - 12f
-                val textH = h - 4f - 11f
-                val fit = TextFit.layout(v.text, textW, textH.coerceAtLeast(28f), startSp = 13.5f, minSp = 11f,
-                    fontScale = context.resources.configuration.fontScale, lineMult = 1.12f, charWidth = 0.47f)
-                rv.setTextViewText(R.id.lock_text, fit.text)
+                // 154x68 é o tamanho típico da pílula; o One UI ainda aplica margem interna,
+                // por isso reservamos folga (8+10 dp de padding no layout) e encaixamos
+                // versículo + referência na mesma TextView, centrada verticalmente.
+                val (w, h) = cellSize(manager.getAppWidgetOptions(id), 154f, 68f)
+                val textW = (w - 16f).coerceAtLeast(80f)
+                val textH = (h - 18f).coerceAtLeast(28f)
+                val suffix = " — $ref"
+                val fit = TextFit.layoutWithSuffix(
+                    v.text, suffix, textW, textH,
+                    startSp = 13f, minSp = 11f,
+                    fontScale = context.resources.configuration.fontScale,
+                    lineMult = 1.1f, charWidth = 0.47f, maxLinesCap = 3,
+                )
+                rv.setTextViewText(R.id.lock_text, styleLockText(fit.text, suffix, fit.sizeSp))
                 rv.setTextViewTextSize(R.id.lock_text, TypedValue.COMPLEX_UNIT_SP, fit.sizeSp)
                 rv.setInt(R.id.lock_text, "setMaxLines", fit.maxLines.coerceAtMost(3))
+            } else {
+                rv.setTextViewText(R.id.lock_ref, ref)
             }
             rv.setOnClickPendingIntent(R.id.lock_root, Daily.openIntent(context, v.ref, if (wide) 102 else 101))
             manager.updateAppWidget(id, rv)
         }
+    }
+
+
+    private fun styleLockText(full: String, suffix: String, verseSp: Float): CharSequence {
+        if (!full.endsWith(suffix) || suffix.isEmpty()) return full
+        val start = full.length - suffix.length
+        val sp = SpannableString(full)
+        val refSp = (verseSp * 0.85f).coerceAtLeast(9f)
+        sp.setSpan(AbsoluteSizeSpan(refSp.toInt(), true), start, full.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sp.setSpan(StyleSpan(Typeface.NORMAL), start, full.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sp.setSpan(ForegroundColorSpan(0x8AFFFFFF.toInt()), start, full.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        return sp
     }
 
     private fun cellSize(options: Bundle?, fallbackW: Float, fallbackH: Float): Pair<Float, Float> {

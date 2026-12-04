@@ -1,40 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Uma só TextView, centrada, com folga nas bordas: o One UI recorta a pílula por dentro. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/lock_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center_vertical"
-    android:paddingStart="6dp"
-    android:paddingEnd="6dp"
-    android:paddingTop="2dp"
-    android:paddingBottom="2dp">
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="10dp">
     <TextView
         android:id="@+id/lock_text"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center_vertical|start"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:gravity="start|center_vertical"
         android:textColor="#FFFFFFFF"
-        android:textSize="13.5sp"
+        android:textSize="13sp"
         android:fontFamily="sans-serif-medium"
-        android:lineSpacingMultiplier="1.12"
+        android:lineSpacingMultiplier="1.1"
         android:includeFontPadding="false"
         android:breakStrategy="simple"
         android:hyphenationFrequency="none"
         android:maxLines="3"
-        android:text="O SENHOR é meu pastor, nada me faltará." />
-    <TextView
-        android:id="@+id/lock_ref"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="1dp"
-        android:gravity="end"
-        android:textColor="#8AFFFFFF"
-        android:textSize="9sp"
-        android:fontFamily="sans-serif"
-        android:includeFontPadding="false"
-        android:maxLines="1"
-        android:ellipsize="end"
-        android:text="Sl 23:1" />
-</LinearLayout>
+        android:text="O SENHOR é meu pastor, nada me faltará. — Sl 23:1" />
+</FrameLayout>

@@ -34,6 +34,12 @@ object Daily {
         .mapNotNull { Ref.parse(it) }.also { refs = it }
     private fun shortRefs(ctx: Context): List<Ref> = shortRefs ?: ctx.assets.open("versiculos_curtos.txt").bufferedReader().readLines()
         .mapNotNull { Ref.parse(it) }.also { shortRefs = it }
+    fun curatedShortRefs(ctx: Context) = shortRefs(ctx)
+
+    const val LOCK_AUTO = "auto"
+    const val LOCK_DAILY = "daily"
+    const val LOCK_FIXED = "fixed"
+    const val LOCK_SOFT_MAX = 70
 
     fun prefs(ctx: Context) = ctx.getSharedPreferences("biblia", Context.MODE_PRIVATE)
 
@@ -51,7 +57,7 @@ object Daily {
      * Se o versículo do dia já for curto na tradução escolhida, ele é usado; senão escolhe
      * da lista curada [versiculos_curtos.txt], verificando o comprimento nessa tradução.
      */
-    fun todayForLock(ctx: Context, maxChars: Int = 70, date: java.time.LocalDate = java.time.LocalDate.now()): DailyVerse {
+    fun todayForLock(ctx: Context, maxChars: Int = LOCK_SOFT_MAX, date: java.time.LocalDate = java.time.LocalDate.now()): DailyVerse {
         val today = today(ctx, date)
         if (today.text.length in 1..maxChars) return today
         val tr = prefs(ctx).getString("translation", "livre") ?: "livre"
@@ -66,6 +72,24 @@ object Daily {
             }
         }
         return DailyVerse(today.ref, TextFit.excerpt(today.text, maxChars))
+    }
+
+    /** Versiculo que os widgets de bloqueio devem mostrar, conforme o modo em Ajustes. */
+    fun forLock(ctx: Context): DailyVerse {
+        val p = prefs(ctx)
+        val tr = p.getString("translation", "livre") ?: "livre"
+        val db = BibleDb.get(ctx, tr)
+        when (p.getString("lockMode", LOCK_AUTO)) {
+            LOCK_DAILY -> return today(ctx)
+            LOCK_FIXED -> {
+                val id = p.getInt("lockVerseId", 0)
+                if (id > 0) {
+                    val v = db.verses(listOf(id)).firstOrNull()
+                    if (v != null) return DailyVerse(Ref(v.book, v.chapter, v.verse, v.verse), v.text)
+                }
+            }
+        }
+        return todayForLock(ctx)
     }
 
     // ---------- Notificação diária ----------

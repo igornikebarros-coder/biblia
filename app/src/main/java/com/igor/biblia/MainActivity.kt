@@ -135,6 +135,7 @@ fun App(vm: AppViewModel, pendingOpen: MutableStateFlow<Triple<Int, Int, Int>?>,
         }
         composable("dicionario") { DictionaryScreen(vm, nav) }
         composable("devocional") { DevotionalScreen(vm, nav) }
+        composable("bloqueio") { LockVersePickerScreen(vm, nav) }
     }
 }
 

@@ -35,6 +35,52 @@ object TextFit {
         return Layout(shown, minSp, maxLines)
     }
 
+    /**
+     * Encaixa body + suffix (ex.: " — Gl 4:10") na área, recortando só o corpo se precisar.
+     * O sufixo nunca é removido.
+     */
+    fun layoutWithSuffix(
+        body: String,
+        suffix: String,
+        widthDp: Float,
+        heightDp: Float,
+        startSp: Float,
+        minSp: Float = 11f,
+        fontScale: Float = 1f,
+        lineMult: Float = 1.12f,
+        charWidth: Float = 0.47f,
+        maxLinesCap: Int = 3,
+    ): Layout {
+        val w = widthDp.coerceAtLeast(24f)
+        val h = heightDp.coerceAtLeast(12f)
+        val scale = fontScale.coerceIn(0.85f, 1.6f)
+        fun lines(text: String, sp: Float): Pair<Int, Int> {
+            val visual = sp * scale
+            val maxLines = (h / (visual * lineMult)).toInt().coerceIn(1, maxLinesCap)
+            val cpl = (w / (visual * charWidth)).toInt().coerceAtLeast(6)
+            return linesNeeded(text, cpl) to maxLines
+        }
+        var sp = startSp
+        while (sp >= minSp - 0.01f) {
+            val (need, maxLines) = lines(body + suffix, sp)
+            if (need <= maxLines) return Layout(body + suffix, sp, maxLines)
+            sp -= 0.5f
+        }
+        val visual = minSp * scale
+        val maxLines = (h / (visual * lineMult)).toInt().coerceIn(1, maxLinesCap)
+        val cpl = (w / (visual * charWidth)).toInt().coerceAtLeast(6)
+        if (linesNeeded(body + suffix, cpl) <= maxLines) return Layout(body + suffix, minSp, maxLines)
+        var lo = 0
+        var hi = body.length
+        var best = excerpt(body, (cpl * maxLines - suffix.length).coerceAtLeast(8)) + suffix
+        while (lo <= hi) {
+            val mid = (lo + hi) / 2
+            val cand = excerpt(body, mid) + suffix
+            if (linesNeeded(cand, cpl) <= maxLines) { best = cand; lo = mid + 1 } else hi = mid - 1
+        }
+        return Layout(best, minSp, maxLines)
+    }
+
     fun excerpt(text: String, maxChars: Int): String {
         if (text.length <= maxChars) return text
         val cut = clauseCut(text, (maxChars - 1).coerceAtLeast(8))
