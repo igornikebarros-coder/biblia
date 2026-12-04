@@ -12,7 +12,7 @@ App Android (Kotlin + Jetpack Compose + Material 3) para ler e estudar a Bíblia
 - Temas **Sistema, Claro, Sépia (modo noturno de leitura), Escuro e AMOLED** + cores de destaque (Clássico, Azul, Dourado, Vinho, Verde, Roxo, Teal, Rosa, Material You).
 - **5 traduções** (Bíblia Livre, Almeida 1911, Bíblia Portuguesa Mundial, Nova Bíblia Viva Biblica Open, King James Version 1769 em inglês). Com a KJV selecionada, os nomes dos livros aparecem em inglês. **Fontes de leitura** (Literata, Lora, Merriweather, Lexend, Atkinson) e espaçamento entre linhas.
 - Deslizar entre abas e entre capítulos, animações com mola.
-- **Versículo do dia**: notificação diária (WorkManager) e widgets 2x2, 4x2, 4x4 + widgets 1x1/2x1 para a tela de bloqueio do One UI 7+.
+- **Versículo do dia**: notificação diária (WorkManager) e widgets 2x2, 4x2, 4x4 + widgets 1x1/2x1 para a tela de bloqueio do One UI 7+ (texto mais compacto, versículos curtos curados, 1x1 com cruz e referência).
 - **Planos de leitura**: Bíblia em 1 ano, NT em 90 dias, Salmos e Provérbios — progresso, sequência de dias e lembrete opcional.
 - **Áudio**: leitura do capítulo com TextToSpeech do Android (voz pt-BR ou inglês conforme a tradução), play/pause, velocidade, destaque do versículo e temporizador para dormir.
 - **Comparar traduções** de um versículo e **imagem para compartilhar** (fundos, 1:1 ou 9:16).

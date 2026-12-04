@@ -29,8 +29,11 @@ data class DailyVerse(val ref: Ref, val text: String) {
 
 object Daily {
     private var refs: List<Ref>? = null
+    private var shortRefs: List<Ref>? = null
     private fun refs(ctx: Context): List<Ref> = refs ?: ctx.assets.open("versiculos_diarios.txt").bufferedReader().readLines()
         .mapNotNull { Ref.parse(it) }.also { refs = it }
+    private fun shortRefs(ctx: Context): List<Ref> = shortRefs ?: ctx.assets.open("versiculos_curtos.txt").bufferedReader().readLines()
+        .mapNotNull { Ref.parse(it) }.also { shortRefs = it }
 
     fun prefs(ctx: Context) = ctx.getSharedPreferences("biblia", Context.MODE_PRIVATE)
 
@@ -44,19 +47,20 @@ object Daily {
     }
 
     /**
-     * Versículo curto o bastante para caber no widget da tela de bloqueio (~90 caracteres).
-     * Se o versículo do dia for longo, usa o mais próximo na lista; só recorta com "…" se não houver outro.
+     * Versículo curto o bastante para o widget da tela de bloqueio (~70 caracteres, 2–3 linhas).
+     * Se o versículo do dia já for curto na tradução escolhida, ele é usado; senão escolhe
+     * da lista curada [versiculos_curtos.txt], verificando o comprimento nessa tradução.
      */
-    fun todayForLock(ctx: Context, maxChars: Int = 90, date: java.time.LocalDate = java.time.LocalDate.now()): DailyVerse {
+    fun todayForLock(ctx: Context, maxChars: Int = 70, date: java.time.LocalDate = java.time.LocalDate.now()): DailyVerse {
         val today = today(ctx, date)
-        if (today.text.length <= maxChars) return today
-        val list = refs(ctx)
-        val idx = (date.dayOfYear - 1) % list.size
+        if (today.text.length in 1..maxChars) return today
         val tr = prefs(ctx).getString("translation", "livre") ?: "livre"
         val db = BibleDb.get(ctx, tr)
-        for (d in 1 until list.size) {
-            for (sign in intArrayOf(-1, 1)) {
-                val r = list[Math.floorMod(idx + sign * d, list.size)]
+        val list = shortRefs(ctx)
+        if (list.isNotEmpty()) {
+            val idx = Math.floorMod(date.dayOfYear - 1, list.size)
+            for (d in list.indices) {
+                val r = list[(idx + d) % list.size]
                 val text = db.ref(r).joinToString(" ") { it.text }
                 if (text.length in 1..maxChars) return DailyVerse(r, text)
             }

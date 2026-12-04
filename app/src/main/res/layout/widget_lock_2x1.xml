@@ -1,15 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/lock_root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:gravity="center_vertical"
-    android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="3dp" android:paddingBottom="3dp">
-    <TextView android:id="@+id/lock_text" android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1" android:gravity="center_vertical|start"
-        android:textColor="#FFFFFFFF" android:textSize="12sp"
-        android:includeFontPadding="false" android:breakStrategy="simple"
+    android:id="@+id/lock_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:paddingStart="6dp"
+    android:paddingEnd="6dp"
+    android:paddingTop="2dp"
+    android:paddingBottom="2dp">
+    <TextView
+        android:id="@+id/lock_text"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical|start"
+        android:textColor="#FFFFFFFF"
+        android:textSize="13.5sp"
+        android:fontFamily="sans-serif-medium"
+        android:lineSpacingMultiplier="1.12"
+        android:includeFontPadding="false"
+        android:breakStrategy="simple"
         android:hyphenationFrequency="none"
+        android:maxLines="3"
         android:text="O SENHOR é meu pastor, nada me faltará." />
-    <TextView android:id="@+id/lock_ref" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textColor="#CCFFFFFF" android:textSize="10sp" android:textStyle="bold"
-        android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:text="✝ Sl 23:1" />
+    <TextView
+        android:id="@+id/lock_ref"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:gravity="end"
+        android:textColor="#8AFFFFFF"
+        android:textSize="9sp"
+        android:fontFamily="sans-serif"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:text="Sl 23:1" />
 </LinearLayout>

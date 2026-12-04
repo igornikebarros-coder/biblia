@@ -103,18 +103,19 @@ open class LockVerseProvider(private val wide: Boolean) : AppWidgetProvider() {
     fun update(context: Context, manager: AppWidgetManager, ids: IntArray) {
         // Na tela de bloqueio só cabem versículos curtos; o do dia no app/notificação permanece o original.
         val v = Daily.todayForLock(context)
+        val en = Translations.byId(Daily.prefs(context).getString("translation", "livre") ?: "livre").english
         ids.forEach { id ->
             val rv = RemoteViews(context.packageName, if (wide) R.layout.widget_lock_2x1 else R.layout.widget_lock_1x1)
-            rv.setTextViewText(R.id.lock_ref, if (wide) "✝ ${v.shortLabel}" else v.shortLabel)
+            rv.setTextViewText(R.id.lock_ref, v.shortLabel(en))
             if (wide) {
-                val (w, h) = cellSize(manager.getAppWidgetOptions(id), 154f, 68f)
-                val textW = w - 16f
-                val textH = h - 6f - 13f
-                val fit = TextFit.layout(v.text, textW, textH.coerceAtLeast(20f), startSp = 12f, minSp = 9.5f,
-                    fontScale = context.resources.configuration.fontScale)
+                val (w, h) = cellSize(manager.getAppWidgetOptions(id), 154f, 64f)
+                val textW = w - 12f
+                val textH = h - 4f - 11f
+                val fit = TextFit.layout(v.text, textW, textH.coerceAtLeast(28f), startSp = 13.5f, minSp = 11f,
+                    fontScale = context.resources.configuration.fontScale, lineMult = 1.12f, charWidth = 0.47f)
                 rv.setTextViewText(R.id.lock_text, fit.text)
                 rv.setTextViewTextSize(R.id.lock_text, TypedValue.COMPLEX_UNIT_SP, fit.sizeSp)
-                rv.setInt(R.id.lock_text, "setMaxLines", fit.maxLines)
+                rv.setInt(R.id.lock_text, "setMaxLines", fit.maxLines.coerceAtMost(3))
             }
             rv.setOnClickPendingIntent(R.id.lock_root, Daily.openIntent(context, v.ref, if (wide) 102 else 101))
             manager.updateAppWidget(id, rv)
