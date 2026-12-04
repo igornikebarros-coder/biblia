@@ -54,6 +54,11 @@ abstract class LockProvider : AppWidgetProvider() {
         return sp
     }
 
+
+    protected fun justify(rv: RemoteViews, id: Int = R.id.lock_text) {
+        rv.setInt(id, "setJustificationMode", 1 /* Layout.JUSTIFICATION_MODE_INTER_WORD */)
+    }
+
     protected fun cellSize(options: Bundle?, fallbackW: Float, fallbackH: Float): Pair<Float, Float> {
         val sizes: List<SizeF>? = if (options == null) null else if (Build.VERSION.SDK_INT >= 33) {
             options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF::class.java)
@@ -82,7 +87,7 @@ class LockVerse1x1 : LockProvider() {
     }
 }
 
-/** 2x1: versículo COMPLETO. AutoSize 7–14sp, texto centralizado; só pagina se nem 7sp couber. */
+/** 2x1: versículo COMPLETO. AutoSize 7–13sp, texto justificado; só pagina se nem 7sp couber. */
 class LockVerse2x1 : LockProvider() {
     override fun update(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val v = Daily.forLock(context)
@@ -91,7 +96,7 @@ class LockVerse2x1 : LockProvider() {
             // O tamanho real da letra fica a cargo do AutoSize do TextView (limites reais da pílula).
             // Só paginamos se uma estimativa generosa disser que nem com 7sp o texto inteiro cabe.
             val (w, h) = cellSize(manager.getAppWidgetOptions(id), 154f, 68f)
-            val textW = (minOf(w, 154f) - 28f).coerceAtLeast(80f)
+            val textW = (minOf(w, 154f) - 44f).coerceAtLeast(80f)
             val textH = (minOf(h, 70f) - 16f).coerceAtLeast(28f)
             val fit = TextFit.fitFull(
                 v.text, ref, textW, textH,
@@ -104,6 +109,7 @@ class LockVerse2x1 : LockProvider() {
             fit.pages.forEachIndexed { i, page ->
                 val pv = RemoteViews(context.packageName, R.layout.widget_lock_page)
                 pv.setTextViewText(R.id.lock_text, style(page, fit.suffixes[i]))
+                justify(pv)
                 rv.addView(R.id.lock_flipper, pv)
             }
             rv.setOnClickPendingIntent(R.id.lock_root, Daily.openIntent(context, v.ref, 102))
@@ -183,6 +189,7 @@ class LockPlanToday2x1 : LockProvider() {
         ids.forEach { id ->
             val rv = RemoteViews(context.packageName, R.layout.widget_lock_plantoday2x1)
             rv.setTextViewText(R.id.lock_text, twoLine(label, main))
+            justify(rv)
             rv.setOnClickPendingIntent(R.id.lock_root, Daily.routeIntent(context, act?.let { "plano/${it.plan.id}" } ?: "planos", 303))
             manager.updateAppWidget(id, rv)
         }
@@ -198,6 +205,7 @@ class LockPrayer2x1 : LockProvider() {
         ids.forEach { id ->
             val rv = RemoteViews(context.packageName, R.layout.widget_lock_prayer2x1)
             rv.setTextViewText(R.id.lock_text, twoLine(label, main))
+            justify(rv)
             rv.setOnClickPendingIntent(R.id.lock_root, Daily.routeIntent(context, "oracoes", 304))
             manager.updateAppWidget(id, rv)
         }

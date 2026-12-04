@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- AutoSize 7–14sp; texto centralizado; folga simétrica 14dp.
-     A pílula do One UI recorta os cantos (e o host pode desenhar o RemoteViews
-     um pouco mais largo que a área visível). Não dá para alterar o padding do
-     AppWidgetHostView no app; centralizar evita o corte nas primeiras letras
-     sem uma margem esquerda grande. Páginas só se nem 7sp couber. -->
+<!-- AutoSize 7–13sp, texto justificado (inter_word). Folga do root 14dp (igual à v1.2.7)
+     e mais 8dp no TextView: as linhas justificadas ocupam a largura toda, então
+     esse recuo extra (simétrico) mantém as letras fora da faixa que o One UI recorta.
+     A referência fica no fim da última linha. Páginas só se nem 7sp couber. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/lock_root"
     android:layout_width="match_parent"
@@ -26,7 +25,7 @@
             android:id="@+id/lock_text"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:gravity="center"
+            android:gravity="start|center_vertical"
             android:textColor="#FFFFFFFF"
             android:textSize="14sp"
             android:fontFamily="sans-serif-medium"
@@ -34,9 +33,12 @@
             android:breakStrategy="simple"
             android:hyphenationFrequency="none"
             android:scrollHorizontally="false"
+            android:justificationMode="inter_word"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
             android:autoSizeTextType="uniform"
             android:autoSizeMinTextSize="7sp"
-            android:autoSizeMaxTextSize="14sp"
+            android:autoSizeMaxTextSize="13sp"
             android:autoSizeStepGranularity="0.5sp"
             android:text="O SENHOR é meu pastor, nada me faltará. — Sl 23:1" />
     </ViewFlipper>
