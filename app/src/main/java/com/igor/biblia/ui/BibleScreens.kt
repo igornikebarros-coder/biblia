@@ -60,9 +60,11 @@ fun BooksScreen(vm: AppViewModel, nav: NavHostController) {
     val lastBook by vm.lastBook.collectAsState()
     val lastChapter by vm.lastChapter.collectAsState()
     val tr by vm.translation.collectAsState()
+    val user by vm.user.collectAsState()
     val en = tr.english
     Scaffold(topBar = { TopAppBar(title = { Text("Bíblia Sagrada", fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold) }) }) { pad ->
         LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp)) {
+            item { GreetingHeader(firstName = firstNameOf(user?.displayName)) }
             item {
                 val b = if (lastBook > 0) Books.byId(lastBook) else null
                 val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
