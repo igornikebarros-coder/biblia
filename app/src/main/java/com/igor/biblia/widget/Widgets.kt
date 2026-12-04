@@ -100,78 +100,9 @@ class SmallVerseReceiver : GlanceAppWidgetReceiver() { override val glanceAppWid
 class MediumVerseReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = MediumVerseWidget() }
 class LargeVerseReceiver : GlanceAppWidgetReceiver() { override val glanceAppWidget: GlanceAppWidget = LargeVerseWidget() }
 
-/** Widgets da tela de bloqueio/AOD do One UI 7+ (1x1 e 2x1, monocromáticos — o fundo é desenhado pelo sistema). */
-open class LockVerseProvider(private val wide: Boolean) : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = update(context, manager, ids)
-    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: android.os.Bundle?) =
-        update(context, manager, intArrayOf(id))
-
-    fun update(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val v = Daily.forLock(context)
-        val en = Translations.byId(Daily.prefs(context).getString("translation", "livre") ?: "livre").english
-        val ref = v.shortLabel(en)
-        ids.forEach { id ->
-            val rv = RemoteViews(context.packageName, if (wide) R.layout.widget_lock_2x1 else R.layout.widget_lock_1x1)
-            if (wide) {
-                // O One UI recorta/inseta a pílula mais do que o tamanho informado.
-                // Assumimos no máximo 150dp de largura, descontamos o padding (14+14)
-                // e ainda 15% de folga na quebra de linha. Texto alinhado ao início.
-                val (w, h) = cellSize(manager.getAppWidgetOptions(id), 150f, 64f)
-                val assumedW = minOf(w, 150f)
-                val assumedH = minOf(h, 70f)
-                val textW = ((assumedW - 28f) * 0.85f).coerceAtLeast(72f)
-                val textH = (assumedH - 18f).coerceAtLeast(28f)
-                val suffix = " — $ref"
-                val fit = TextFit.layoutWithSuffix(
-                    v.text, suffix, textW, textH,
-                    startSp = 13f, minSp = 11f,
-                    fontScale = context.resources.configuration.fontScale,
-                    lineMult = 1.1f, charWidth = 0.52f, maxLinesCap = 3,
-                )
-                rv.setTextViewText(R.id.lock_text, styleLockText(fit.text, suffix, fit.sizeSp))
-                rv.setTextViewTextSize(R.id.lock_text, TypedValue.COMPLEX_UNIT_SP, fit.sizeSp)
-                rv.setInt(R.id.lock_text, "setMaxLines", fit.maxLines.coerceAtMost(3))
-            } else {
-                rv.setTextViewText(R.id.lock_ref, ref)
-            }
-            rv.setOnClickPendingIntent(R.id.lock_root, Daily.openIntent(context, v.ref, if (wide) 102 else 101))
-            manager.updateAppWidget(id, rv)
-        }
-    }
-
-
-    private fun styleLockText(full: String, suffix: String, verseSp: Float): CharSequence {
-        if (!full.endsWith(suffix) || suffix.isEmpty()) return full
-        val start = full.length - suffix.length
-        val sp = SpannableString(full)
-        val refSp = (verseSp * 0.85f).coerceAtLeast(9f)
-        sp.setSpan(AbsoluteSizeSpan(refSp.toInt(), true), start, full.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        sp.setSpan(StyleSpan(Typeface.NORMAL), start, full.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        sp.setSpan(ForegroundColorSpan(0x8AFFFFFF.toInt()), start, full.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        return sp
-    }
-
-    private fun cellSize(options: Bundle?, fallbackW: Float, fallbackH: Float): Pair<Float, Float> {
-        val sizes: List<SizeF>? = if (options == null) null else if (Build.VERSION.SDK_INT >= 33) {
-            options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF::class.java)
-        } else {
-            @Suppress("DEPRECATION")
-            options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES)
-        }
-        if (!sizes.isNullOrEmpty()) return sizes.minOf { it.width } to sizes.minOf { it.height }
-        val w = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
-        val h = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
-        return (if (w > 0) w.toFloat() else fallbackW) to (if (h > 0) h.toFloat() else fallbackH)
-    }
-}
-class LockVerse1x1 : LockVerseProvider(false)
-class LockVerse2x1 : LockVerseProvider(true)
-
 object Widgets {
     suspend fun updateAll(ctx: Context) {
         SmallVerseWidget().updateAll(ctx); MediumVerseWidget().updateAll(ctx); LargeVerseWidget().updateAll(ctx)
-        val m = AppWidgetManager.getInstance(ctx)
-        LockVerse1x1().update(ctx, m, m.getAppWidgetIds(ComponentName(ctx, LockVerse1x1::class.java)))
-        LockVerse2x1().update(ctx, m, m.getAppWidgetIds(ComponentName(ctx, LockVerse2x1::class.java)))
+        LockWidgets.updateAll(ctx)
     }
 }

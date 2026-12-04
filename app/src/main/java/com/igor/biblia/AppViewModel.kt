@@ -288,22 +288,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun togglePlanDay(id: String, day: Int, days: Int, done: Boolean) {
         if (userDb.planStart(id) == null) userDb.setPlanStart(id, java.time.LocalDate.now().toEpochDay())
         userDb.setPlanDay(id, day, done)
+        refreshWidgets()
     }
     fun planStart(id: String) = userDb.planStart(id)
-    fun startPlan(id: String) { if (userDb.planStart(id) == null) userDb.setPlanStart(id, java.time.LocalDate.now().toEpochDay()) }
+    fun startPlan(id: String) { if (userDb.planStart(id) == null) userDb.setPlanStart(id, java.time.LocalDate.now().toEpochDay()); refreshWidgets() }
     fun currentPlanDay(id: String, total: Int): Int {
         val s = userDb.planStart(id) ?: return 1
         return (java.time.LocalDate.now().toEpochDay() - s + 1).toInt().coerceIn(1, total)
     }
-    fun streak(): Int {
-        val days = userDb.completionDays().map { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }.toSet()
-        if (days.isEmpty()) return 0
-        var d = java.time.LocalDate.now()
-        if (d !in days) d = d.minusDays(1)
-        var n = 0
-        while (d in days) { n++; d = d.minusDays(1) }
-        return n
-    }
+    fun streak(): Int = PlanStats.streak(userDb)
     fun setPlanReminder(on: Boolean) { planReminder.value = on; prefs.edit().putBoolean("planReminder", on).apply(); Daily.schedule(getApplication()) }
 
     fun addPrayer(text: String) {
@@ -323,6 +316,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     private fun reloadPrayers() = viewModelScope.launch(Dispatchers.IO) {
         prayers.value = userDb.prayers()
+        runCatching { com.igor.biblia.widget.Widgets.updateAll(getApplication()) }
         val uid = auth.currentUser?.uid ?: return@launch
         runCatching { pushPrayers(uid); pullPrayers(uid); prayers.value = userDb.prayers() }
     }

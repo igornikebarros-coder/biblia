@@ -73,3 +73,47 @@ object Catalog {
         }
     }
 }
+
+/** Números do plano de leitura para widgets e telas. */
+object PlanStats {
+    data class Active(val plan: ReadingPlan, val day: Int, val done: Int, val doneToday: Boolean)
+
+    /** Plano iniciado mais recentemente (o "atual"). */
+    fun active(ctx: Context, db: UserDb): Active? {
+        var best: Pair<ReadingPlan, Long>? = null
+        for (p in Catalog.plans(ctx)) {
+            val st = db.planStart(p.id) ?: continue
+            if (best == null || st > best.second) best = p to st
+        }
+        val (plan, start) = best ?: return null
+        val day = (java.time.LocalDate.now().toEpochDay() - start + 1).toInt().coerceIn(1, plan.days)
+        val done = db.planDone(plan.id)
+        return Active(plan, day, done.size, day in done)
+    }
+
+    fun streak(db: UserDb): Int {
+        val zone = java.time.ZoneId.systemDefault()
+        val days = db.completionDays().map { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }.toSet()
+        if (days.isEmpty()) return 0
+        var d = java.time.LocalDate.now()
+        if (d !in days) d = d.minusDays(1)
+        var n = 0
+        while (d in days) { n++; d = d.minusDays(1) }
+        return n
+    }
+
+    /** "Gn 1–3, Mt 1" a partir dos capítulos do dia. */
+    fun readingLabel(day: PlanDay, en: Boolean): String {
+        val out = ArrayList<String>()
+        var i = 0
+        val cs = day.chapters
+        while (i < cs.size) {
+            var j = i
+            while (j + 1 < cs.size && cs[j + 1].book == cs[i].book && cs[j + 1].chapter == cs[j].chapter + 1) j++
+            val b = Books.byId(cs[i].book).short(en)
+            out += if (j == i) "$b ${cs[i].chapter}" else "$b ${cs[i].chapter}–${cs[j].chapter}"
+            i = j + 1
+        }
+        return out.joinToString(", ")
+    }
+}

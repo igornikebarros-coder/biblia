@@ -52,6 +52,38 @@
             <meta-data android:name="widgetStyle" android:value="complication" />
         </receiver>
 
+        <receiver android:name=".widget.LockPlan1x1" android:exported="true" android:label="@string/widget_lock_plan">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_lock_plan1x1" />
+            <meta-data android:name="widgetStyle" android:value="complication" />
+        </receiver>
+        <receiver android:name=".widget.LockStreak1x1" android:exported="true" android:label="@string/widget_lock_streak">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_lock_streak1x1" />
+            <meta-data android:name="widgetStyle" android:value="complication" />
+        </receiver>
+        <receiver android:name=".widget.LockPlanToday2x1" android:exported="true" android:label="@string/widget_lock_plantoday">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_lock_plantoday2x1" />
+            <meta-data android:name="widgetStyle" android:value="complication" />
+        </receiver>
+        <receiver android:name=".widget.LockPrayer2x1" android:exported="true" android:label="@string/widget_lock_prayer">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_lock_prayer2x1" />
+            <meta-data android:name="widgetStyle" android:value="complication" />
+        </receiver>
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

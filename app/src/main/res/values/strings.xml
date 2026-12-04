@@ -4,6 +4,10 @@
     <string name="widget_small">Versículo do dia (pequeno)</string>
     <string name="widget_medium">Versículo do dia (médio)</string>
     <string name="widget_large">Versículo do dia (grande)</string>
-    <string name="widget_lock_1x1">Versículo do dia · bloqueio 1x1</string>
-    <string name="widget_lock_2x1">Versículo do dia · bloqueio 2x1</string>
+    <string name="widget_lock_1x1">Versículo · referência (1x1)</string>
+    <string name="widget_lock_2x1">Versículo completo (2x1)</string>
+    <string name="widget_lock_plan">Plano de leitura · progresso (1x1)</string>
+    <string name="widget_lock_streak">Sequência de leitura (1x1)</string>
+    <string name="widget_lock_plantoday">Plano de hoje (2x1)</string>
+    <string name="widget_lock_prayer">Pedido de oração (2x1)</string>
 </resources>

@@ -166,12 +166,12 @@ fun SettingsScreen(vm: AppViewModel, nav: NavHostController) {
                 modifier = Modifier.padding(top = 6.dp, bottom = 8.dp)
             )
             lockPreview?.let { v ->
-                val long = v.text.length > Daily.LOCK_SOFT_MAX
+                val long = v.text.length > Daily.LOCK_PAGE_WARN
                 ElevatedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp)) {
                         Text("“${v.text}”", style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Serif)
                         Text(v.label(tr.english), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp))
-                        if (long) Text("Versículo longo, pode ser reduzido", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp))
+                        if (long) Text("Versículo longo: aparece completo, em páginas que se alternam", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
             }

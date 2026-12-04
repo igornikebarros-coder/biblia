@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/lock_text"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="start|center_vertical"
+    android:textColor="#FFFFFFFF"
+    android:textSize="13sp"
+    android:fontFamily="sans-serif-medium"
+    android:includeFontPadding="false"
+    android:breakStrategy="simple"
+    android:hyphenationFrequency="none" />

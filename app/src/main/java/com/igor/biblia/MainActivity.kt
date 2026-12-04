@@ -76,6 +76,7 @@ class MainActivity : ComponentActivity() {
                 if (b in 1..66 && c > 0) pendingOpen.value = Triple(b, c, i.getIntExtra("verse", 0))
             }
             "com.igor.biblia.ABRIR_PLANOS" -> pendingRoute.value = "planos"
+            "com.igor.biblia.ABRIR_ROTA" -> i.getStringExtra("route")?.takeIf { it.matches(Regex("[a-z]+(/[A-Za-z0-9_]+)?")) }?.let { pendingRoute.value = it }
         }
     }
 }

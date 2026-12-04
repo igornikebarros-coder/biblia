@@ -81,6 +81,95 @@ object TextFit {
         return Layout(best, minSp, maxLines)
     }
 
+
+    data class Pages(val pages: List<String>, val suffixes: List<String>, val sizeSp: Float, val maxLines: Int)
+
+    private fun fitsAt(text: String, widthDp: Float, heightDp: Float, sp: Float, scale: Float, lineMult: Float, charWidth: Float): Boolean {
+        val visual = sp * scale
+        val maxLines = (heightDp / (visual * lineMult)).toInt().coerceAtLeast(1)
+        val cpl = (widthDp / (visual * charWidth)).toInt().coerceAtLeast(6)
+        return linesNeeded(text, cpl) <= maxLines
+    }
+
+    /**
+     * Mostra o versículo INTEIRO: primeiro tenta uma página só, reduzindo a letra até [minSp];
+     * se não couber, divide em 2, 3… páginas (cada uma com a referência e "i/n") e escolhe a
+     * maior letra em que todas cabem. Nunca descarta palavras.
+     */
+    fun fitFull(
+        body: String,
+        ref: String,
+        widthDp: Float,
+        heightDp: Float,
+        startSp: Float = 13f,
+        minSp: Float = 8.5f,
+        fontScale: Float = 1f,
+        lineMult: Float = 1.2f,
+        charWidth: Float = 0.52f,
+        maxPages: Int = 12,
+    ): Pages {
+        val w = widthDp.coerceAtLeast(24f)
+        val h = heightDp.coerceAtLeast(12f)
+        val scale = fontScale.coerceIn(0.85f, 1.6f)
+        val text = body.trim()
+        val single = " — $ref"
+        var sp = startSp
+        while (sp >= minSp - 0.01f) {
+            if (fitsAt(text + single, w, h, sp, scale, lineMult, charWidth)) {
+                val lines = (h / (sp * scale * lineMult)).toInt().coerceAtLeast(1)
+                return Pages(listOf(text + single), listOf(single), sp, lines)
+            }
+            sp -= 0.5f
+        }
+        for (n in 2..maxPages) {
+            val chunks = splitPages(text, n)
+            if (chunks.size < n) break
+            val sufs = chunks.indices.map { " — $ref · ${it + 1}/${chunks.size}" }
+            val full = chunks.mapIndexed { i, c -> c + sufs[i] }
+            var s2 = startSp
+            while (s2 >= minSp - 0.01f) {
+                if (full.all { fitsAt(it, w, h, s2, scale, lineMult, charWidth) }) {
+                    val lines = (h / (s2 * scale * lineMult)).toInt().coerceAtLeast(1)
+                    return Pages(full, sufs, s2, lines)
+                }
+                s2 -= 0.5f
+            }
+        }
+        val chunks = splitPages(text, maxPages)
+        val sufs = chunks.indices.map { " — $ref · ${it + 1}/${chunks.size}" }
+        return Pages(chunks.mapIndexed { i, c -> c + sufs[i] }, sufs, minSp, (h / (minSp * scale * lineMult)).toInt().coerceAtLeast(1))
+    }
+
+    /** Divide em [n] trechos de tamanho parecido, preferindo cortar depois de pontuação. */
+    private fun splitPages(body: String, n: Int): List<String> {
+        val words = body.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val pages = n.coerceAtMost(words.size).coerceAtLeast(1)
+        if (pages == 1) return listOf(words.joinToString(" "))
+        val ends = IntArray(words.size)
+        var pos = 0
+        words.forEachIndexed { i, wd -> pos += wd.length + (if (i > 0) 1 else 0); ends[i] = pos }
+        val total = pos
+        val cuts = ArrayList<Int>()
+        var prev = -1
+        for (k in 1 until pages) {
+            val ideal = total.toFloat() * k / pages
+            var best = -1
+            var bestScore = Float.MAX_VALUE
+            for (i in (prev + 1)..(words.size - 1 - (pages - k))) {
+                val dist = kotlin.math.abs(ends[i] - ideal)
+                val punct = words[i].last() in ",;:.!?”’)\""
+                val score = dist - (if (punct) total * 0.08f else 0f)
+                if (score < bestScore) { bestScore = score; best = i }
+            }
+            cuts += best; prev = best
+        }
+        val out = ArrayList<String>()
+        var start = 0
+        for (c in cuts) { out += words.subList(start, c + 1).joinToString(" "); start = c + 1 }
+        out += words.subList(start, words.size).joinToString(" ")
+        return out
+    }
+
     fun excerpt(text: String, maxChars: Int): String {
         if (text.length <= maxChars) return text
         val cut = clauseCut(text, (maxChars - 1).coerceAtLeast(8))

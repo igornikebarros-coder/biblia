@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pílula do One UI recorta as bordas (mais do que o tamanho informado).
-     Folga horizontal grande, texto alinhado ao início, altura preenchida com padding. -->
+<!-- Páginas do versículo (cada uma inteira) num ViewFlipper; com 1 página fica parado.
+     Folga de 14dp nas laterais: a pílula do One UI recorta mais do que informa. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/lock_root"
     android:layout_width="match_parent"
@@ -8,20 +8,26 @@
     android:paddingStart="14dp"
     android:paddingEnd="14dp"
     android:paddingTop="8dp"
-    android:paddingBottom="10dp"
-    android:clipToPadding="true">
-    <TextView
-        android:id="@+id/lock_text"
+    android:paddingBottom="10dp">
+    <ViewFlipper
+        android:id="@+id/lock_flipper"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="start|center_vertical"
-        android:textColor="#FFFFFFFF"
-        android:textSize="13sp"
-        android:fontFamily="sans-serif-medium"
-        android:lineSpacingMultiplier="1.1"
-        android:includeFontPadding="false"
-        android:breakStrategy="simple"
-        android:hyphenationFrequency="none"
-        android:maxLines="3"
-        android:text="O SENHOR é meu pastor, nada me faltará. — Sl 23:1" />
+        android:autoStart="true"
+        android:flipInterval="4500"
+        android:inAnimation="@android:anim/fade_in"
+        android:outAnimation="@android:anim/fade_out">
+        <TextView
+            android:id="@+id/lock_text"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="start|center_vertical"
+            android:textColor="#FFFFFFFF"
+            android:textSize="13sp"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:breakStrategy="simple"
+            android:hyphenationFrequency="none"
+            android:text="O SENHOR é meu pastor, nada me faltará. — Sl 23:1" />
+    </ViewFlipper>
 </FrameLayout>

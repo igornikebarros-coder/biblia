@@ -133,12 +133,12 @@ private fun BoxCenter(c: Int) {
 private fun VersePickList(verses: List<Verse>, en: Boolean, onPick: (Int) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(verses, key = { it.id }) { v ->
-            val long = v.text.length > Daily.LOCK_SOFT_MAX
+            val long = v.text.length > Daily.LOCK_PAGE_WARN
             ElevatedCard(onClick = { onPick(v.id) }, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
                     Text(Books.label(v.id, en), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                     Text(v.text, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Serif, maxLines = 4, overflow = TextOverflow.Ellipsis)
-                    if (long) Text("Versículo longo, pode ser reduzido", style = MaterialTheme.typography.labelMedium,
+                    if (long) Text("Versículo longo: aparece completo, em páginas que se alternam", style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp))
                 }
             }

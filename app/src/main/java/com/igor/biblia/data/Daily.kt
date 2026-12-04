@@ -40,6 +40,7 @@ object Daily {
     const val LOCK_DAILY = "daily"
     const val LOCK_FIXED = "fixed"
     const val LOCK_SOFT_MAX = 70
+    const val LOCK_PAGE_WARN = 105
 
     fun prefs(ctx: Context) = ctx.getSharedPreferences("biblia", Context.MODE_PRIVATE)
 
@@ -112,6 +113,15 @@ object Daily {
 
     fun canNotify(ctx: Context) = Build.VERSION.SDK_INT < 33 ||
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    fun routeIntent(ctx: Context, route: String, requestCode: Int): PendingIntent {
+        val i = Intent(ctx, MainActivity::class.java).apply {
+            action = "com.igor.biblia.ABRIR_ROTA"
+            putExtra("route", route)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        return PendingIntent.getActivity(ctx, requestCode, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
 
     fun openIntent(ctx: Context, r: Ref, requestCode: Int): PendingIntent {
         val i = Intent(ctx, MainActivity::class.java).apply {
