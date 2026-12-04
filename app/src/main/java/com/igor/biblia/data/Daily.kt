@@ -41,6 +41,27 @@ object Daily {
         return DailyVerse(r, text)
     }
 
+    /**
+     * Versículo curto o bastante para caber no widget da tela de bloqueio (~90 caracteres).
+     * Se o versículo do dia for longo, usa o mais próximo na lista; só recorta com "…" se não houver outro.
+     */
+    fun todayForLock(ctx: Context, maxChars: Int = 90, date: java.time.LocalDate = java.time.LocalDate.now()): DailyVerse {
+        val today = today(ctx, date)
+        if (today.text.length <= maxChars) return today
+        val list = refs(ctx)
+        val idx = (date.dayOfYear - 1) % list.size
+        val tr = prefs(ctx).getString("translation", "livre") ?: "livre"
+        val db = BibleDb.get(ctx, tr)
+        for (d in 1 until list.size) {
+            for (sign in intArrayOf(-1, 1)) {
+                val r = list[Math.floorMod(idx + sign * d, list.size)]
+                val text = db.ref(r).joinToString(" ") { it.text }
+                if (text.length in 1..maxChars) return DailyVerse(r, text)
+            }
+        }
+        return DailyVerse(today.ref, TextFit.excerpt(today.text, maxChars))
+    }
+
     // ---------- Notificação diária ----------
     private const val CHANNEL = "versiculo_dia"
     private const val WORK = "versiculo_dia"

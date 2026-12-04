@@ -4,7 +4,12 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import android.os.Build
+import android.os.Bundle
+import android.util.SizeF
+import android.util.TypedValue
 import android.widget.RemoteViews
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -21,6 +26,7 @@ import androidx.glance.text.TextStyle
 import com.igor.biblia.R
 import com.igor.biblia.data.Daily
 import com.igor.biblia.data.DailyVerse
+import com.igor.biblia.data.TextFit
 import com.igor.biblia.ui.Accent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -39,18 +45,27 @@ abstract class VerseWidget(private val kind: Int) : GlanceAppWidget() {
             putExtra("book", v.ref.book); putExtra("chapter", v.ref.chapter); putExtra("verse", v.ref.from)
             flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
-        provideContent { Body(v, accent, translucent, kind, intent) }
+        val fontScale = context.resources.configuration.fontScale
+        provideContent { Body(v, accent, translucent, kind, intent, fontScale) }
     }
 
-    @androidx.compose.runtime.Composable
-    private fun Body(v: DailyVerse, accent: Accent, translucent: Boolean, kind: Int, intent: android.content.Intent) {
+    @Composable
+    private fun Body(v: DailyVerse, accent: Accent, translucent: Boolean, kind: Int, intent: android.content.Intent, fontScale: Float) {
         val a = if (translucent) 0.62f else 1f
         val bg = ColorProvider(day = Color(0xFFFFFFFF).copy(alpha = a), night = Color(0xFF1C1C1E).copy(alpha = a))
         val fg = ColorProvider(day = Color(0xFF16181D), night = Color(0xFFF2F2F5))
         val sub = ColorProvider(day = Color(0xFF5E6168), night = Color(0xFFB4B6BD))
         val acc = ColorProvider(day = accent.seed, night = accent.light)
-        val textSize = when (kind) { 0 -> 13.sp; 1 -> 15.sp; else -> 19.sp }
-        val maxLines = when (kind) { 0 -> 5; 1 -> 4; else -> 12 }
+        val size = LocalSize.current
+        val minW = when (kind) { 0 -> 110f; 1 -> 250f; else -> 250f }
+        val minH = when (kind) { 0 -> 110f; 1 -> 110f; else -> 250f }
+        val width = size.width.value.coerceAtLeast(minW)
+        val height = size.height.value.coerceAtLeast(minH)
+        val startSp = when (kind) { 0 -> 13f; 1 -> 15f; else -> 19f }
+        val padH = 32f
+        val chrome = 14f * 2 + 22f + (if (kind == 2) 14f else 6f) + 16f
+        val display = "“${v.text}”"
+        val fit = TextFit.layout(display, width - padH, (height - chrome).coerceAtLeast(24f), startSp, minSp = 9.5f, fontScale = fontScale)
         Column(
             GlanceModifier.fillMaxSize().cornerRadius(26.dp).background(bg).padding(horizontal = 16.dp, vertical = 14.dp)
                 .clickable(actionStartActivity(intent))
@@ -61,8 +76,8 @@ abstract class VerseWidget(private val kind: Int) : GlanceAppWidget() {
                 Text(if (kind == 0) "Hoje" else "Versículo do dia", style = TextStyle(color = acc, fontSize = 12.sp, fontWeight = FontWeight.Bold))
             }
             Spacer(GlanceModifier.height(if (kind == 2) 14.dp else 6.dp))
-            Text("“${v.text}”", maxLines = maxLines, modifier = GlanceModifier.defaultWeight(),
-                style = TextStyle(color = fg, fontSize = textSize, fontStyle = if (kind == 2) FontStyle.Italic else FontStyle.Normal))
+            Text(fit.text, maxLines = fit.maxLines, modifier = GlanceModifier.defaultWeight(),
+                style = TextStyle(color = fg, fontSize = fit.sizeSp.sp, fontStyle = if (kind == 2) FontStyle.Italic else FontStyle.Normal))
             Text(if (kind == 0) v.shortLabel else v.label, maxLines = 1,
                 style = TextStyle(color = sub, fontSize = 12.sp, fontWeight = FontWeight.Medium))
         }
@@ -84,12 +99,37 @@ open class LockVerseProvider(private val wide: Boolean) : AppWidgetProvider() {
         update(context, manager, intArrayOf(id))
 
     fun update(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val v = Daily.today(context)
-        val rv = RemoteViews(context.packageName, if (wide) R.layout.widget_lock_2x1 else R.layout.widget_lock_1x1)
-        rv.setTextViewText(R.id.lock_ref, v.shortLabel)
-        if (wide) rv.setTextViewText(R.id.lock_text, v.text)
-        rv.setOnClickPendingIntent(R.id.lock_root, Daily.openIntent(context, v.ref, if (wide) 102 else 101))
-        ids.forEach { manager.updateAppWidget(it, rv) }
+        // Na tela de bloqueio só cabem versículos curtos; o do dia no app/notificação permanece o original.
+        val v = Daily.todayForLock(context)
+        ids.forEach { id ->
+            val rv = RemoteViews(context.packageName, if (wide) R.layout.widget_lock_2x1 else R.layout.widget_lock_1x1)
+            rv.setTextViewText(R.id.lock_ref, if (wide) "✝ ${v.shortLabel}" else v.shortLabel)
+            if (wide) {
+                val (w, h) = cellSize(manager.getAppWidgetOptions(id), 154f, 68f)
+                val textW = w - 16f
+                val textH = h - 6f - 13f
+                val fit = TextFit.layout(v.text, textW, textH.coerceAtLeast(20f), startSp = 12f, minSp = 9.5f,
+                    fontScale = context.resources.configuration.fontScale)
+                rv.setTextViewText(R.id.lock_text, fit.text)
+                rv.setTextViewTextSize(R.id.lock_text, TypedValue.COMPLEX_UNIT_SP, fit.sizeSp)
+                rv.setInt(R.id.lock_text, "setMaxLines", fit.maxLines)
+            }
+            rv.setOnClickPendingIntent(R.id.lock_root, Daily.openIntent(context, v.ref, if (wide) 102 else 101))
+            manager.updateAppWidget(id, rv)
+        }
+    }
+
+    private fun cellSize(options: Bundle?, fallbackW: Float, fallbackH: Float): Pair<Float, Float> {
+        val sizes: List<SizeF>? = if (options == null) null else if (Build.VERSION.SDK_INT >= 33) {
+            options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES)
+        }
+        if (!sizes.isNullOrEmpty()) return sizes.minOf { it.width } to sizes.minOf { it.height }
+        val w = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
+        val h = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
+        return (if (w > 0) w.toFloat() else fallbackW) to (if (h > 0) h.toFloat() else fallbackH)
     }
 }
 class LockVerse1x1 : LockVerseProvider(false)
