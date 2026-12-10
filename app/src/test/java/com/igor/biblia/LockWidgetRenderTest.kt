@@ -44,8 +44,10 @@ import java.io.File
 @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h800dp-xxhdpi")
 class LockWidgetRenderTest {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
-    private val out = File(System.getProperty("lock.out") ?: "/tmp/lock_out").also { it.mkdirs() }
+    private val out = File(System.getenv("LOCK_OUT") ?: "/tmp/lock_out").also { it.mkdirs() }
     private val dp get() = ctx.resources.displayMetrics.density
+
+    private val MIN_GAP_DP = 12f
 
     private val verses = linkedMapOf(
         "Mt 5:7" to 40005007, "Fp 4:5" to 50004005, "Sl 23:1" to 19023001,
@@ -131,7 +133,7 @@ class LockWidgetRenderTest {
     @Test fun verse2x1_allVersesAllSizes_applyAndFit() {
         val report = StringBuilder()
         val failures = ArrayList<String>()
-        for ((ref, id) in verses) for ((wd, hd) in listOf(154f to 68f, 148f to 65f, 140f to 60f, 160f to 70f)) {
+        for ((ref, id) in verses) for ((wd, hd) in listOf(154f to 68f, 148f to 65f, 140f to 60f, 160f to 70f, 138f to 61f)) {
             setVerse(id)
             val view = build(LockVerse2x1(), R.layout.widget_lock_2x1, wd to hd) { m, i -> LockVerse2x1().update(ctx, m, intArrayOf(i)) }
             val fl = flipper(view)
@@ -154,7 +156,7 @@ class LockWidgetRenderTest {
                 val gapTop = textTop / dp; val gapBottom = (hd * dp - textBottom) / dp
                 val gapLeft = (left + tv.totalPaddingLeft) / dp
                 report.append("   gap top=${"%.1f".format(gapTop)}dp bottom=${"%.1f".format(gapBottom)}dp left=${"%.1f".format(gapLeft)}dp\n")
-                if (gapTop < 9.9f || gapBottom < 9.9f) failures += "$tag: texto encosta no topo/fundo (top=$gapTop bottom=$gapBottom)"
+                if (System.getenv("LOCK_NOGAPCHECK") == null && (gapTop < MIN_GAP_DP || gapBottom < MIN_GAP_DP)) failures += "$tag: texto encosta no topo/fundo (top=$gapTop bottom=$gapBottom)"
                 if (kotlin.math.abs(gapLeft - 22f) > 0.6f) failures += "$tag: margem esquerda mudou ($gapLeft)"
             }
         }

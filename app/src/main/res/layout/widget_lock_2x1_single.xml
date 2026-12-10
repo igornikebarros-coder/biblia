@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v1.2.12: versículo de uma página só, sem ViewFlipper (o fade_in repetido a cada 4,5 s não existe aqui).
-     O recuo vertical (10dp) fica DENTRO do TextView e o root não tem recuo em cima/embaixo: qualquer recorte arredondado
-     que o One UI aplique a uma caixa (root, flipper ou TextView) fica ≥ 10dp longe da primeira/última linha. Mesmo tamanho de letra da v1.2.11.
-     Margem esquerda inalterada (14dp + 8dp). -->
+<!-- v1.2.13: versículo de uma página só, sem ViewFlipper (sem o fade_in repetido a cada 4,5 s).
+     TODO o recuo fica DENTRO do TextView e o root tem recuo 0: horizontal 22dp (a MESMA posição do texto da v1.2.11:
+     14dp + 8dp, margem esquerda inalterada) e vertical 12dp. Assim a caixa que o One UI recorta com cantos arredondados
+     (root, flipper ou TextView) começa na borda da pílula e a 1ª/última linha ficam longe do canto.
+     Letra automática de 6 a 13sp: com o recuo vertical maior a letra encolhe um pouco, mas cabe na mesma quantidade de páginas. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/lock_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:paddingStart="14dp"
-    android:paddingEnd="14dp"
+    android:paddingStart="0dp"
+    android:paddingEnd="0dp"
     android:paddingTop="0dp"
     android:paddingBottom="0dp"
     android:clipToPadding="false"
@@ -25,12 +26,12 @@
             android:breakStrategy="balanced"
             android:hyphenationFrequency="none"
             android:scrollHorizontally="false"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
+            android:paddingStart="22dp"
+            android:paddingEnd="22dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
             android:autoSizeTextType="uniform"
-            android:autoSizeMinTextSize="7sp"
+            android:autoSizeMinTextSize="6sp"
             android:autoSizeMaxTextSize="13sp"
             android:autoSizeStepGranularity="0.5sp"
         android:text="O SENHOR é meu pastor, nada me faltará. — Sl 23:1" />

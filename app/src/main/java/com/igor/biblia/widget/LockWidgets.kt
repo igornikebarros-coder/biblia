@@ -92,9 +92,11 @@ class LockVerse2x1 : LockProvider() {
         ids.forEach { id ->
             // O tamanho real da letra fica a cargo do AutoSize do TextView (limites reais da pílula).
             // Só paginamos se uma estimativa generosa disser que nem com 7sp o texto inteiro cabe.
+            // v1.2.13: a divisão em páginas usa a MESMA estimativa da v1.2.11 (mesmo nº de páginas); o recuo vertical maior
+            // só reduz a letra (autosize 6–13sp no TextView), nunca cria páginas novas.
             val (w, h) = cellSize(manager.getAppWidgetOptions(id), 154f, 68f)
             val textW = (minOf(w, 154f) - 44f).coerceAtLeast(80f)
-            val textH = (minOf(h, 70f) - 20f).coerceAtLeast(26f)
+            val textH = (minOf(h, 70f) - 16f).coerceAtLeast(28f)
             val fit = TextFit.fitFull(
                 v.text, ref, textW, textH,
                 startSp = 14f, minSp = 7f,
