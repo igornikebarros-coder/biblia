@@ -20,8 +20,8 @@ android {
         applicationId = "com.igor.biblia"
         minSdk = 26
         targetSdk = 36
-        versionCode = 15
-        versionName = "1.2.11"
+        versionCode = 16
+        versionName = "1.2.12"
     }
 
     signingConfigs {

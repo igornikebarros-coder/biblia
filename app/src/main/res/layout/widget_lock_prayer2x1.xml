@@ -5,10 +5,10 @@
     android:layout_height="match_parent"
     android:paddingStart="14dp"
     android:paddingEnd="14dp"
-    android:paddingTop="8dp"
-    android:paddingBottom="8dp"
-    android:clipToPadding="true"
-    android:clipChildren="true">
+    android:paddingTop="0dp"
+    android:paddingBottom="0dp"
+    android:clipToPadding="false"
+    android:clipChildren="false">
     <TextView
         android:id="@+id/lock_text"
         android:layout_width="match_parent"
@@ -23,6 +23,8 @@
             android:scrollHorizontally="false"
             android:paddingStart="8dp"
             android:paddingEnd="8dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
             android:autoSizeTextType="uniform"
             android:autoSizeMinTextSize="7sp"
             android:autoSizeMaxTextSize="13sp"

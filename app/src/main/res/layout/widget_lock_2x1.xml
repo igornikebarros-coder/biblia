@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- AutoSize 7–13sp, texto alinhado à esquerda com quebra "balanced" (linhas de tamanho parecido).
-     Folga do root 14dp + 8dp no TextView (a pílula do One UI recorta a esquerda), igual à v1.2.8.
+     Folga horizontal do root 14dp + 8dp no TextView (igual à v1.2.8). v1.2.12: o recuo vertical (10dp) foi do root
+     para DENTRO do TextView, para a 1ª/última linha ficar ≥ 10dp de qualquer caixa recortada pelo One UI.
      Sem justificação: em ~110dp cada linha tem 2–3 palavras e o justificado abria buracos enormes.
      A referência fica no fim da última linha. Páginas só se nem 7sp couber. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -9,10 +10,10 @@
     android:layout_height="match_parent"
     android:paddingStart="14dp"
     android:paddingEnd="14dp"
-    android:paddingTop="8dp"
-    android:paddingBottom="8dp"
-    android:clipToPadding="true"
-    android:clipChildren="true">
+    android:paddingTop="0dp"
+    android:paddingBottom="0dp"
+    android:clipToPadding="false"
+    android:clipChildren="false">
     <ViewFlipper
         android:id="@+id/lock_flipper"
         android:layout_width="match_parent"
@@ -35,6 +36,8 @@
             android:scrollHorizontally="false"
             android:paddingStart="8dp"
             android:paddingEnd="8dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
             android:autoSizeTextType="uniform"
             android:autoSizeMinTextSize="7sp"
             android:autoSizeMaxTextSize="13sp"

@@ -49,7 +49,7 @@ class LockWidgetRenderTest {
 
     private val verses = linkedMapOf(
         "Mt 5:7" to 40005007, "Fp 4:5" to 50004005, "Sl 23:1" to 19023001,
-        "Jo 3:16" to 43003016, "Is 1:13" to 23001013, "Et 8:9" to 17008009,
+        "Jo 3:16" to 43003016, "Sl 125:1" to 19125001, "Is 1:13" to 23001013, "Et 8:9" to 17008009,
     )
 
     private fun setVerse(id: Int) {
@@ -80,6 +80,12 @@ class LockWidgetRenderTest {
         if (v is ViewFlipper) return v.currentView?.let { visibleText(it) }
         if (v is ViewGroup) for (i in 0 until v.childCount) visibleText(v.getChildAt(i))?.let { return it }
         return null
+    }
+
+    private fun absPos(v: View): Pair<Float, Float> {
+        var x = 0f; var y = 0f; var c: View? = v
+        while (c != null) { x += c.left; y += c.top; c = c.parent as? View }
+        return x to y
     }
 
     private fun flipper(v: View): ViewFlipper? {
@@ -125,13 +131,13 @@ class LockWidgetRenderTest {
     @Test fun verse2x1_allVersesAllSizes_applyAndFit() {
         val report = StringBuilder()
         val failures = ArrayList<String>()
-        for ((ref, id) in verses) for ((wd, hd) in listOf(154f to 68f, 140f to 60f, 160f to 70f)) {
+        for ((ref, id) in verses) for ((wd, hd) in listOf(154f to 68f, 148f to 65f, 140f to 60f, 160f to 70f)) {
             setVerse(id)
             val view = build(LockVerse2x1(), R.layout.widget_lock_2x1, wd to hd) { m, i -> LockVerse2x1().update(ctx, m, intArrayOf(i)) }
-            val fl = flipper(view)!!
-            val pages = fl.childCount
+            val fl = flipper(view)
+            val pages = fl?.childCount ?: 1
             for (p in 0 until pages) {
-                fl.displayedChild = p
+                fl?.displayedChild = p
                 layout(view, wd, hd)
                 val tv = visibleText(view)!!
                 val s = stat(tv)
@@ -139,6 +145,17 @@ class LockWidgetRenderTest {
                 report.append("$tag size=${s.sizeSp} lines=${s.lines} fitsH=${s.fitsH} maxGap=${"%.2f".format(s.maxGap)} | ${s.firstLines.joinToString(" / ")}\n")
                 shot(view, wd, hd, "verse_$tag")
                 if (!s.fitsH) failures += "$tag: $s"
+                // v1.2.12: primeira/última linha longe dos cantos da pílula; margem esquerda inalterada (22dp)
+                val (left, top) = absPos(tv)
+                val l = tv.layout
+                val availH = tv.height - tv.totalPaddingTop - tv.totalPaddingBottom
+                val textTop = top + tv.totalPaddingTop + (availH - l.height) / 2f
+                val textBottom = textTop + l.height
+                val gapTop = textTop / dp; val gapBottom = (hd * dp - textBottom) / dp
+                val gapLeft = (left + tv.totalPaddingLeft) / dp
+                report.append("   gap top=${"%.1f".format(gapTop)}dp bottom=${"%.1f".format(gapBottom)}dp left=${"%.1f".format(gapLeft)}dp\n")
+                if (gapTop < 9.9f || gapBottom < 9.9f) failures += "$tag: texto encosta no topo/fundo (top=$gapTop bottom=$gapBottom)"
+                if (kotlin.math.abs(gapLeft - 22f) > 0.6f) failures += "$tag: margem esquerda mudou ($gapLeft)"
             }
         }
         File(out, "report_verse.txt").writeText(report.toString())

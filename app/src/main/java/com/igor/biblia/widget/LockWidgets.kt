@@ -94,19 +94,26 @@ class LockVerse2x1 : LockProvider() {
             // Só paginamos se uma estimativa generosa disser que nem com 7sp o texto inteiro cabe.
             val (w, h) = cellSize(manager.getAppWidgetOptions(id), 154f, 68f)
             val textW = (minOf(w, 154f) - 44f).coerceAtLeast(80f)
-            val textH = (minOf(h, 70f) - 16f).coerceAtLeast(28f)
+            val textH = (minOf(h, 70f) - 20f).coerceAtLeast(26f)
             val fit = TextFit.fitFull(
                 v.text, ref, textW, textH,
                 startSp = 14f, minSp = 7f,
                 fontScale = context.resources.configuration.fontScale,
                 lineMult = 1.15f, charWidth = 0.48f,
             )
-            val rv = RemoteViews(context.packageName, R.layout.widget_lock_2x1)
-            rv.removeAllViews(R.id.lock_flipper)
-            fit.pages.forEachIndexed { i, page ->
-                val pv = RemoteViews(context.packageName, R.layout.widget_lock_page)
-                pv.setTextViewText(R.id.lock_text, style(page, fit.suffixes[i]))
-                rv.addView(R.id.lock_flipper, pv)
+            val rv: RemoteViews
+            if (fit.pages.size == 1) {
+                // uma página só: sem ViewFlipper (sem fade repetido nem camada de animação)
+                rv = RemoteViews(context.packageName, R.layout.widget_lock_2x1_single)
+                rv.setTextViewText(R.id.lock_text, style(fit.pages[0], fit.suffixes[0]))
+            } else {
+                rv = RemoteViews(context.packageName, R.layout.widget_lock_2x1)
+                rv.removeAllViews(R.id.lock_flipper)
+                fit.pages.forEachIndexed { i, page ->
+                    val pv = RemoteViews(context.packageName, R.layout.widget_lock_page)
+                    pv.setTextViewText(R.id.lock_text, style(page, fit.suffixes[i]))
+                    rv.addView(R.id.lock_flipper, pv)
+                }
             }
             rv.setOnClickPendingIntent(R.id.lock_root, Daily.openIntent(context, v.ref, 102))
             manager.updateAppWidget(id, rv)
